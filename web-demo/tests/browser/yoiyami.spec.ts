@@ -100,7 +100,7 @@ test('PC: title, intro, tutorial, nine pieces in the residential area and park, 
   const errors = watchErrors(page);
   await page.goto(URL);
   await expect(page.getByRole('heading', { name: /よいやみ/ })).toBeVisible();
-  await expect(page.locator('#version')).toHaveText(/^v\d+(\.\d+)+ .+　更新日 \d{4}-\d{2}-\d{2}$/);
+  await expect(page.locator('#version')).toHaveText(/^v\d+(\.\d+)+.*　更新日 \d{4}-\d{2}-\d{2}$/);
   await shot(page, 'title');
   await page.getByRole('button', { name: 'はじめから' }).click();
   await page.waitForTimeout(2600);
@@ -192,8 +192,15 @@ test('school corridor: shadows, the door voices, the poster, the library piece i
   await expect(page.locator('#bagList')).toContainText('素直');
   // 女子トイレの扉: 声が流れた後に選ぶ
   await walkTo(page, 1560); await page.keyboard.press('Enter');
+  // 扉の向こうの声は、1行ずつタップ / Enter で送る
+  await expect(page.locator('.voices span')).toHaveCount(1);
+  for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(100); }
   await expect(page.locator('.voices')).toContainText('1学期から来てない子');
   await shot(page, 'school-door');
+  // 4行目を出し、もう一度押すと選択肢になる
+  await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+  await expect(page.locator('.voices span')).toHaveCount(4);
+  await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'その場を離れる' }).click({ timeout: 15000 });
   await inspect(page, 2100, 0);
   await expect(game(page)).toHaveAttribute('data-explore', '9');
@@ -324,7 +331,9 @@ test('collage: drag a piece onto a square, drag between squares to swap', async 
 test('dev report: the button opens a form, typing does not move yoiyami, the copied text has the state', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await skipToTutorial(page);
-  await page.getByRole('button', { name: '意見・バグ' }).click();
+  await expect(page.locator('#menu')).toBeHidden(); // ボタンは普段しまってある
+  await page.getByRole('button', { name: 'メニュー' }).click();
+  await page.getByRole('button', { name: '意見・バグを書く' }).click();
   await expect(page.getByRole('dialog', { name: '意見・バグを書く（開発用）' })).toBeVisible();
   const before = await px(page);
   await page.locator('#reportText').fill('');
@@ -336,7 +345,7 @@ test('dev report: the button opens a form, typing does not move yoiyami, the cop
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain('【よいやみ こうした方がいい】');
   expect(text).toContain('ddd aaa テスト');
-  expect(text).toMatch(/版: v\d+(\.\d+)+ /);
+  expect(text).toMatch(/版: v\d+(\.\d+)+/);
   expect(text).toContain('画面: 探索（チュートリアル・住宅街');
   await shot(page, 'report');
   await page.getByRole('button', { name: '閉じる' }).click();
@@ -344,4 +353,53 @@ test('dev report: the button opens a form, typing does not move yoiyami, the cop
   await page.keyboard.down('ArrowRight');
   await expect.poll(() => px(page)).toBeGreaterThan(before + 50);
   await page.keyboard.up('ArrowRight');
+});
+
+test('dev menu (?dev): jump to a place, jump to the collage; the conversation after the tutorial can be skipped', async ({ page }) => {
+  await page.goto(URL + '?dev');
+  await page.getByRole('button', { name: 'はじめから' }).click();
+  await page.getByRole('button', { name: '会話を飛ばす' }).click();
+  await page.waitForTimeout(300);
+  await walkTo(page, 700); await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: '蹴とばす' }).click();
+  await expect(game(page)).toHaveAttribute('data-screen', 'bench', { timeout: 10000 });
+  await expect(page.locator('#log .msg').first()).toBeVisible();
+  await page.getByRole('button', { name: '会話を飛ばす' }).click();
+  await expect(game(page)).toHaveAttribute('data-screen', 'map');
+  await page.getByRole('button', { name: '探索をはじめる' }).click();
+  await page.getByRole('button', { name: 'メニュー' }).click();
+  await shot(page, 'menu');
+  await page.getByRole('button', { name: '学校の廊下へ' }).click();
+  await expect(game(page)).toHaveAttribute('data-map', 'school');
+  await expect(page.locator('#menu')).toBeHidden();
+  await page.getByRole('button', { name: 'メニュー' }).click();
+  await page.getByRole('button', { name: 'コラージュへ（紙片9枚）' }).click();
+  await expect(game(page)).toHaveAttribute('data-screen', 'collage');
+  await expect(page.locator('#hand .piece')).toHaveCount(9);
+});
+
+test.describe('small phone (375×632, like an iPhone in Safari)', () => {
+  test.use({ viewport: { width: 375, height: 632 }, hasTouch: true, isMobile: true });
+  test('collage: all nine pieces can be placed and handed over; the hint is readable above the pieces', async ({ page }) => {
+    await page.goto(URL + '?dev');
+    await page.evaluate(() => {
+      const state = (0, eval)('f') as { hand: unknown[] };
+      state.hand = ['誠実', '夢見がち', '律儀', '無邪気', '真面目', '根気強い', '図書館', '凝り性', 'ロマンチスト'].map((name, i) => ({ id: 'T' + i, name, attr: ['day', 'night', 'day', 'lamp', 'day', 'day', 'special', 'night', 'night'][i] }));
+      (0, eval)('collage()');
+    });
+    const hint = (await page.locator('#collageHint').boundingBox())!, hand = (await page.locator('#hand').boundingBox())!;
+    expect(hint.y).toBeLessThan(hand.y);
+    await shot(page, 'phone-small-collage');
+    for (let i = 0; i < 9; i++) {
+      await page.locator('#hand .piece').first().tap();
+      await page.locator('.slot:not(:has(.piece))').first().tap();
+    }
+    const give = page.getByRole('button', { name: '少女に渡す' });
+    await expect(give).toBeEnabled();
+    const box = (await give.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(632);
+    await shot(page, 'phone-small-collage-full');
+    await give.tap();
+    await expect(game(page)).toHaveAttribute('data-screen', 'bench');
+  });
 });

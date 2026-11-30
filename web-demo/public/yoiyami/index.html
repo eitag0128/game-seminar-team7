@@ -95,9 +95,8 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #pieces { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
 #pieces span { width: 15px; height: 19px; background: #ffffff22; clip-path: polygon(0 8%, 60% 0, 100% 22%, 92% 100%, 18% 92%); }
 #pieces .a-day { background: #ffc37a; } #pieces .a-night { background: #9db4ff; } #pieces .a-lamp { background: #f4efe6; } #pieces .a-special { background: #ff8f8a; }
-#bagList { position: absolute; top: 62px; right: 14px; margin: 0; padding: 10px 14px; list-style: none; background: #0a0f6eee; border-radius: 4px; font-size: 14px; line-height: 1.9; text-align: right; }
-@media (max-width: 960px) { #hud { top: 60px; } #bagList { top: 112px !important; } }
-@media (max-width: 520px) { .pill { padding: 8px 11px; font-size: 14px; } #hud { top: 108px; } #bagList { top: 160px !important; } }
+#bagList { position: absolute; top: 62px; right: 64px; margin: 0; padding: 10px 14px; list-style: none; background: #0a0f6eee; border-radius: 4px; font-size: 14px; line-height: 1.9; text-align: right; }
+#hud { right: 64px !important; }
 #hint { position: absolute; left: 50%; bottom: calc(96px * var(--s) + 8px); transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 16px; background: #0a0f6ecc; font-size: clamp(13px, 2.4vmin, 16px); white-space: nowrap; pointer-events: none; }
 #hint b { color: #ffe38a; font-weight: 700; }
 #hint kbd { font: inherit; font-size: 0.85em; border: 1px solid #ffffff66; border-radius: 3px; padding: 0 5px; margin-left: 8px; }
@@ -122,7 +121,9 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #flash.on { animation: flashit 0.6s ease-out; }
 @keyframes flashit { 0% { opacity: 0.55; } 100% { opacity: 0; } }
 .voices { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); width: min(600px, 94vw); text-align: center; font-size: clamp(14px, 2.6vmin, 18px); line-height: 2.1; color: #e8e2f2; text-shadow: 0 0 8px #000; pointer-events: none; }
-.voices span { display: block; opacity: 0; animation: voice 3.6s ease-in-out forwards; }
+.voices span { display: block; opacity: 0; animation: voicein 0.6s ease-out forwards; }
+@keyframes voicein { to { opacity: 1; } }
+.voices .vnext { display: block; margin-top: 10px; font-size: 12px; color: #a9b2ff; text-shadow: none; }
 @keyframes voice { 18%, 72% { opacity: 1; } 100% { opacity: 0; } }
 #guide { position: absolute; right: 16px; top: 44%; padding: 6px 14px; background: var(--black); border-radius: 16px; font-size: 14px; color: #ffe38a; animation: guide 0.9s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes guide { to { transform: translateX(8px); } }
@@ -161,12 +162,20 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 @media (max-height: 460px) { #report .note { display: none; } #report textarea { min-height: 64px; } #report pre { max-height: 60px; } }
 
 /* 上のボタン */
-#top { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 9; max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; }
-.pill { min-height: 42px; background: #0a0f6ecc; border: 1px solid #ffffff77; border-radius: 22px; padding: 8px 16px; font-size: 15px; line-height: 1.4; }
+/* 上のボタンは普段「☰」にしまい、押すと開く（11/30 山口さん「UIをしまう機能は欲しい」） */
+#top { position: absolute; top: 8px; right: 8px; display: flex; align-items: flex-start; gap: 8px; z-index: 12; }
+.pill { min-height: 44px; background: #0a0f6ecc; border: 1px solid #ffffff77; border-radius: 22px; padding: 8px 16px; font-size: 15px; line-height: 1.4; }
 .pill:hover { background: #2233c8; }
+#menuBtn { width: 44px; padding: 0; font-size: 20px; }
+#menu { position: absolute; top: 52px; right: 0; min-width: 200px; display: flex; flex-direction: column; padding: 6px; background: #0a0f6ef2; border: 1px solid #ffffff55; border-radius: 10px; box-shadow: 0 8px 24px #0006; }
+#menu .mi { min-height: 44px; padding: 8px 14px; background: none; border: 0; border-radius: 6px; text-align: left; font-size: 15px; }
+#menu .mi:hover { background: #2233c8; }
+#devMenu { display: flex; flex-direction: column; border-top: 1px solid #ffffff33; margin-top: 4px; }
+#menu small { display: block; margin: 8px 14px 2px; font-size: 11px; color: #a9b2ff; }
 
 /* コラージュ */
-#collage { background: #20184a; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; align-items: center; gap: clamp(14px, 4vw, 44px); padding: 44px 14px 14px; }
+#collage { background: #20184a; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; align-items: center; gap: clamp(14px, 4vw, 44px); padding: 14px; overflow-y: auto; }
+#collageHint { margin: 0; padding: 10px 12px; background: #0a0f6e; border-radius: 4px; font-size: 14px !important; line-height: 1.75 !important; color: #fff3c4 !important; white-space: pre-line; }
 #collage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(12deg, #ffffff05 0 2px, transparent 2px 9px); }
 #backText { position: absolute; inset: 0; display: grid; place-content: end center; padding-bottom: 4vh; font-size: clamp(12px, 2.4vmin, 19px); line-height: 2; color: #ffffff30; text-align: center; white-space: pre-line; pointer-events: none; font-weight: 700; }
 #grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: min(52vmin, 400px); aspect-ratio: 1; padding: 10px; background: #f4efe614; border-radius: 3px; }
@@ -185,8 +194,17 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #hand { display: grid; grid-template-columns: repeat(3, clamp(60px, 13vmin, 92px)); grid-auto-rows: clamp(60px, 13vmin, 92px); gap: 8px; min-height: clamp(60px, 13vmin, 92px); }
 #give { align-self: flex-start; }
 #give:disabled { opacity: 0.35; cursor: default; }
-@media (max-aspect-ratio: 1/1) { #collage { grid-template-columns: auto; } #hand { grid-template-columns: repeat(5, 58px); grid-auto-rows: 58px; } }
-@media (max-height: 460px) { #collage .side p { display: none; } #hand { grid-template-columns: repeat(5, 54px); grid-auto-rows: 54px; } #collage { padding-top: 40px; } }
+@media (max-aspect-ratio: 1/1) {
+  #collage { grid-template-columns: auto; align-content: start; gap: 10px; padding-top: 10px; }
+  #grid { width: min(60vw, 38vh); padding: 6px; }
+  #collage .side { gap: 8px; }
+  #collage h2 { display: none; }
+  #collageHint { font-size: 12px !important; line-height: 1.6 !important; padding: 7px 10px; }
+  #collageStep { font-size: 13px; padding: 6px 10px; }
+  #hand { grid-template-columns: repeat(6, 48px); grid-auto-rows: 48px; gap: 6px; min-height: 48px; }
+  .piece { font-size: 11px; }
+}
+@media (max-height: 460px) { #collage .side p:not(#collageStep) { display: none; } #hand { grid-template-columns: repeat(5, 54px); grid-auto-rows: 54px; } #collage { padding-top: 40px; } }
 
 /* エンド */
 #end { background: #000; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
@@ -261,14 +279,26 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     <div id="grid"></div>
     <div class="side">
       <h2>少女のコラージュ</h2>
-      <p>集めた9枚を並べて少女に渡します。どこに何を置くかで、少女の「これから」が変わります。置いた紙片を押すと手元に戻ります。</p>
+      <p id="collageHint"></p>
       <p id="collageStep"></p>
       <div id="hand"></div>
       <button id="give" class="choice" disabled>少女に渡す</button>
     </div>
   </section>
   <section id="end" class="screen" hidden></section>
-  <div id="top"><button class="pill" id="sound" aria-pressed="true">音 オン</button><button class="pill" id="skip" hidden>会話を飛ばす</button><button class="pill" id="help" hidden>遊び方</button><button class="pill" id="toTitle" hidden>タイトルへ</button><button class="pill" id="openReport">意見・バグ</button></div>
+  <div id="top">
+    <button class="pill" id="skip" hidden>会話を飛ばす</button>
+    <button class="pill" id="menuBtn" aria-label="メニュー" aria-expanded="false">☰</button>
+    <div id="menu" hidden>
+      <button class="mi" id="sound" aria-pressed="true">音 オン</button>
+      <button class="mi" id="help" hidden>遊び方</button>
+      <button class="mi" id="openReport">意見・バグを書く</button>
+      <button class="mi" id="toTitle" hidden>タイトルへ</button>
+      <div id="devMenu" hidden><small>開発用：すぐに移動</small>
+        <button class="mi" data-jump="residential">住宅街へ</button><button class="mi" data-jump="park">公園へ</button><button class="mi" data-jump="school">学校の廊下へ</button><button class="mi" data-jump="collage">コラージュへ（紙片9枚）</button>
+      </div>
+    </div>
+  </div>
   <div id="report" hidden><div class="card" role="dialog" aria-labelledby="reportTitle">
     <h2 id="reportTitle">意見・バグを書く（開発用）</h2>
     <p class="note">気づいたことを書いて「コピーする」を押し、Discord の<b>「team7_役職別連絡」の「プログラマー」</b>に貼ってください。今の画面・場所・持っている紙片などは自動で付きます。ゲームは止まっているので、閉じれば続きから遊べます。</p>
@@ -286,7 +316,9 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 // 版の名前と更新日。更新したらここを書き換える（タイトルと画面右下に出る）。
 // v0.1 α版 2026-11-12 / v0.2 中間発表版 2026-11-16（11/16 遊びやすさの案内を追加）/ v0.3 ドット絵版 2026-11-23
 // v0.3.1 2026-11-23: 歩く時に跳ねる動き、ベンチで歩いて登場、上のボタンを大きく
-const VERSION = { name: 'v0.3.1 ドット絵版', date: '2026-11-23' };
+// v0.4 2026-11-30: 山口さんの報告（11/25〜30）を反映。ボタンを「☰」にしまう、コラージュの説明とスマホの配置、揺れを小さく、
+//                  トイレの声をタップで送る、どの会話も飛ばせる、開発用の場所移動（URL の末尾に ?dev）
+const VERSION = { name: 'v0.4', date: '2026-11-30' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）· 仮素材';
 // ===================================================================================================
@@ -522,7 +554,7 @@ function setMurmur(level) {
   murmur.gain.setTargetAtTime(level, actx.currentTime, 0.15);
 }
 function renderSound() { $('#sound').textContent = soundOn ? '音 オン' : '音 オフ'; $('#sound').setAttribute('aria-pressed', String(soundOn)); }
-$('#sound').onclick = () => { soundOn = !soundOn; try { soundOn ? localStorage.removeItem('yoiyami-sound-off') : localStorage.setItem('yoiyami-sound-off', '["off"]'); } catch { /* 保存できなくてもよい */ } if (!soundOn) setMurmur(0); renderSound(); };
+$('#sound').onclick = () => { closeMenu(); soundOn = !soundOn; try { soundOn ? localStorage.removeItem('yoiyami-sound-off') : localStorage.setItem('yoiyami-sound-off', '["off"]'); } catch { /* 保存できなくてもよい */ } if (!soundOn) setMurmur(0); renderSound(); };
 renderSound();
 
 // ===================================================================================================
@@ -538,7 +570,14 @@ function say(who, text) {
 let advance = null;
 function click() { tap.textContent = '画面をクリック / タップ / Enter で次へ'; return new Promise((r) => { advance = () => { advance = null; tap.textContent = ''; r(); }; }); }
 $('#bench').addEventListener('pointerdown', (e) => { if (!e.target.closest('button') && advance) advance(); });
-async function lines(my, list) { for (const [who, text] of list) { if (my !== scene) return false; say(who, text); await click(); } return my === scene; }
+// 会話は右上の「会話を飛ばす」で最後まで飛ばせる（11/25 山口さん「缶に対してアクションしてからの会話にスキップがついてない」）。
+let skipTalk = false, introRunning = false;
+async function lines(my, list) {
+  skipTalk = false; $('#skip').hidden = false;
+  for (const [who, text] of list) { if (my !== scene) return false; if (skipTalk) continue; say(who, text); await click(); }
+  skipTalk = false; if (!introRunning) $('#skip').hidden = true;
+  return my === scene;
+}
 function choose(opts) {
   tap.textContent = '';
   return new Promise((r) => { choices.innerHTML = ''; opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'choice'; b.dataset.n = String(i + 1); b.textContent = o; b.onclick = () => { choices.innerHTML = ''; se('select'); r(i); }; choices.append(b); }); });
@@ -552,6 +591,7 @@ function title() {
 }
 // 序章（企画書 1-7 の ①〜㉔。台詞は企画書のまま）
 async function intro() {
+  introRunning = true;
   const my = ++scene; reset(); benchReset(); show('bench'); setTop({ skip: true });
   const yoi = $('#benchYoi'); yoi.style.transition = 'none'; yoi.style.left = '1500px'; void yoi.offsetWidth; yoi.style.transition = ''; await wait(500); if (my !== scene) return;
   benchWalkTo(1010); await wait(1700);
@@ -578,7 +618,7 @@ async function canCut(my) {
 // ===================================================================================================
 // 探索。横に長いマップを歩き、物に近づいて調べる（企画書 1-7 の 2〜3）。
 // ===================================================================================================
-let wasMoving = false;
+let wasMoving = false, mapAdvance = null;
 // よいやみの絵と動き。走りの絵2枚は髪の先しか違わず足が動かないので（11/16 山口さん「もっとぴょこぴょこさせなきゃ」）、
 // 1枚ごとに1歩ずつ小さく跳ねさせ、着地で少し縮める。待機はゆっくり息をする。
 // step: 1歩の秒数（0 なら待機）、right: 右へ進む時は左向きの絵を反転する。
@@ -588,8 +628,8 @@ function poseSprite(el, t, step, right) {
   if (step) {
     const n = Math.floor(t / step), phase = (t % step) / step, hop = Math.sin(phase * Math.PI);
     frame = IMG.run[n % IMG.run.length];
-    y = RUN_LIFT - hop * 9;
-    sy = 1 - (1 - hop) * 0.06; sx = 1 + (1 - hop) * 0.04;
+    y = RUN_LIFT - hop * 3; // 跳ねる高さ。大きいと画面酔いする（11/25 山口さん）
+    sy = 1 - (1 - hop) * 0.025; sx = 1 + (1 - hop) * 0.015;
   } else {
     frame = IMG.idle[Math.floor(t / 0.6) % IMG.idle.length];
     sy = 1 + Math.sin(t * 2.4) * 0.015;
@@ -776,9 +816,15 @@ async function runEvent(e) {
   if (e.kind === 'door') {
     // 扉の向こうの声は、吹き出しを使わず文字だけを浮かべて消す（企画書 2-6）
     busy = true; const my = scene;
+    // 1行ずつ、タップ / クリック / Enter で送る（11/25 山口さん「チュートリアルみたいにタップの方が親切かも」）
     const v = document.createElement('div'); v.className = 'voices'; $('#map').append(v);
-    for (const text of ['「〇〇さんって今何してるのかな」', '「〇〇さん？」', '「ほら、1学期から来てない子いるじゃん」', '「へーそうだっけ？」']) { const sp = document.createElement('span'); sp.textContent = text; v.append(sp); await wait(1300); if (my !== scene) return v.remove(); }
-    await wait(1500); v.remove(); if (my !== scene) return;
+    const next = document.createElement('i'); next.className = 'vnext'; next.textContent = '▼ タップ / クリック / Enter で次へ';
+    for (const text of ['「〇〇さんって今何してるのかな」', '「〇〇さん？」', '「ほら、1学期から来てない子いるじゃん」', '「へーそうだっけ？」']) {
+      const sp = document.createElement('span'); sp.textContent = text; v.append(sp, next);
+      await new Promise((r) => { mapAdvance = () => { mapAdvance = null; r(); }; });
+      if (my !== scene) return v.remove();
+    }
+    v.remove();
     return finishPiece(e.id, await ask('扉の向こうから声が聞こえる。', ['ノックする', 'その場を離れる']) === 0 ? ['強がり', 'day'] : ['繊細', 'night']);
   }
   const i = await ask(e.q, e.opts.map((o) => o[0]));
@@ -808,7 +854,7 @@ function seesaw() {
 }
 
 // チュートリアル: 空き缶を拾い、ゴミ箱に捨てるか蹴とばす
-function tutorial() { scene++; tutorialMode = true; cutscene = false; f.carry = false; mapId = 'residential'; px = 240; buildMap(); show('map'); setTop({}); }
+function tutorial() { introRunning = false; $('#skip').hidden = true; scene++; tutorialMode = true; cutscene = false; f.carry = false; mapId = 'residential'; px = 240; buildMap(); show('map'); setTop({}); }
 async function tutorialAct(e) {
   const my = scene;
   if (e.id === 'CAN') {
@@ -848,7 +894,8 @@ let picked = null;
 function collage() {
   scene++; f.slot = Array(9).fill(null); picked = null; show('collage'); setTop({});
   // 背面の文は配置の軽いヒント（企画書 2-4）。文面は仮。
-  $('#backText').textContent = '真ん中ほど、その子の中心にある部分。端ほど、表に出ている部分。\nあたたかい色は外へ向かう心、つめたい色は内にこもる心。\n赤い縁の紙片を真ん中に置くと、行き先が変わる。';
+  // 説明は紙片より上に、読める色で出す（11/25 山口さん「紙片の下なのと、文字が背景に埋もれて見えづらい」）
+  $('#collageHint').textContent = '集めた9枚を並べて、少女に渡します。\n真ん中ほど、その子の中心にある部分。端ほど、表に出ている部分。\nあたたかい色は外へ向かう心、つめたい色は内にこもる心。赤い縁の紙片を真ん中に置くと、行き先が変わります。';
   renderCollage();
 }
 function pieceHtml(i, where) { const p = f.hand[i], r = (p.name.charCodeAt(0) * 7 + i * 3) % 9 - 4; return `<button class="piece a-${p.attr}${picked === i ? ' picked' : ''}" data-${where}="${i}" style="--r:${r}deg">${p.name}</button>`; }
@@ -952,12 +999,34 @@ function openBook(kind) {
 }
 $('#openEnds').onclick = () => openBook('ends'); $('#openPieces').onclick = () => openBook('pieces'); $('#closeBook').onclick = () => { $('#book').hidden = true; };
 $('#start').onclick = () => { se('select'); intro(); };
-$('#skip').onclick = () => { tutorial(); };
+$('#skip').onclick = () => {
+  se('select');
+  if (introRunning) { introRunning = false; return tutorial(); } // 序章は選択肢ごと飛ばして、空き缶のところへ
+  skipTalk = true; advance?.();
+};
 $('#toTitle').onclick = () => {
   if (!titleArmed) return armTitle(true);
-  armTitle(false); busy = false; $('#ask').hidden = true; $('#howto').hidden = true; tutorialMode = false; title();
+  closeMenu(); busy = false; $('#ask').hidden = true; $('#howto').hidden = true; tutorialMode = false; title();
 };
-$('#help').onclick = () => showHowto();
+$('#help').onclick = () => { closeMenu(); showHowto(); };
+function closeMenu() { $('#menu').hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); armTitle(false); }
+$('#menuBtn').onclick = (e) => { e.stopPropagation(); const open = $('#menu').hidden; $('#menu').hidden = !open; $('#menuBtn').setAttribute('aria-expanded', String(open)); if (!open) armTitle(false); };
+addEventListener('pointerdown', (e) => { if (!$('#menu').hidden && !e.target.closest('#top')) closeMenu(); }, true);
+// 開発用: URL の末尾に ?dev を付けて開くと、メニューから場所へすぐ移動できる（11/25 山口さん「デバッグ用だけでいいので、ステージ移動が即座にできたら」）
+if (/[?&]dev\b/.test(location.search)) $('#devMenu').hidden = false;
+$('#devMenu').addEventListener('click', (e) => {
+  const to = e.target.closest('[data-jump]')?.dataset.jump;
+  if (!to) return;
+  closeMenu(); busy = false; cutscene = false; tutorialMode = false; f.carry = false; f.posterWatch = false;
+  $('#ask').hidden = true; $('#howto').hidden = true; $('#report').hidden = true; $('#titleUI').hidden = true; $('.voices')?.remove(); mapAdvance = null;
+  if (to === 'collage') {
+    // 紙片を9枚、適当に持たせてコラージュへ（特殊紙片も混ざる）
+    const all = Object.values(EVENTS).flat().flatMap((ev) => (ev.opts || []).map((o) => ({ id: ev.id, name: o[1], attr: o[2] })));
+    f.hand = all.sort(() => Math.random() - 0.5).slice(0, MAX_EXPLORE); f.explore = MAX_EXPLORE;
+    return collage();
+  }
+  scene++; enterMap(to);
+});
 
 // ===================================================================================================
 // 開発用: 意見・バグの報告。サーバーがないので、書いた内容に今の状態を付けた文をコピーし、Discord の「team7_役職別連絡」→「プログラマー」に貼ってもらう（2026-11-23 本人の指定）。
@@ -973,7 +1042,7 @@ function reportInfo() {
   if (screen !== 'title') lines.push(`紙片: ${f.explore} / ${MAX_EXPLORE}${f.hand.length ? '（' + f.hand.map((p) => p.name).join('、') + '）' : ''}`);
   lines.push(`操作: ${game.dataset.input === 'touch' ? 'タッチ' : 'キーボード・マウス'} / 画面 ${innerWidth}×${innerHeight}`);
   const ua = navigator.userAgent, browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'その他';
-  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'その他';
+  const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Windows/.test(ua) ? 'Windows' : 'その他';
   lines.push(`環境: ${browser} / ${os}${location.protocol === 'file:' ? ' / ダブルクリック版' : ''}`);
   const d = new Date(), z = (n) => String(n).padStart(2, '0');
   lines.push(`日時: ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`);
@@ -1002,7 +1071,7 @@ async function copyReport() {
   if (ok) { $('#reportDone').textContent = 'コピーしました。Discord の「team7_役職別連絡」→「プログラマー」に貼ってください。'; $('#reportText').value = ''; }
   else { $('#reportInfo').textContent = text; $('#reportDone').textContent = 'コピーできませんでした。下の文を選んでコピーしてください。'; }
 }
-$('#openReport').onclick = openReport;
+$('#openReport').onclick = () => { closeMenu(); openReport(); };
 $('#reportClose').onclick = closeReport;
 $('#reportCopy').onclick = copyReport;
 
@@ -1021,6 +1090,7 @@ addEventListener('keydown', (e) => {
     if (document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'howtoGo' && e.code !== 'KeyE') return;
     if (!$('#howto').hidden) { e.preventDefault(); $('#howtoGo').click(); }
     else if (!$('#bench').hidden && advance) { e.preventDefault(); advance(); }
+    else if (!$('#map').hidden && mapAdvance) { e.preventDefault(); mapAdvance(); }
     else if (!$('#map').hidden && $('#ask').hidden) { e.preventDefault(); act(); }
     else if (!$('#end').hidden && endAdvance) { e.preventDefault(); endAdvance(); }
   }
@@ -1039,6 +1109,7 @@ for (const [id, k] of [['#tl', 'l'], ['#tr', 'r'], ['#trun', 'run']]) {
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 $('#ta').onclick = act;
+$('#map').addEventListener('pointerdown', (e) => { if (mapAdvance && !e.target.closest('button')) mapAdvance(); });
 title();
 </script>
 </body>
