@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>よいやみ（中間発表版）</title>
+<title>よいやみ</title>
 <style>
 /* よいやみ 中間発表版。企画書（2026-11-09 ときとまる）とデザイナーの絵（2026-11-13 さりー）をもとにした仮素材版。
    色は 11/12 ときとまるさん「背景の彩度上げりゃ黒も映えてよくない？」に合わせて、彩度の高い青の夜にしている。 */
@@ -47,9 +47,7 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* タイトル（ベンチの場面の上に出す） */
 #titleUI { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr; align-content: center; justify-items: start; padding-left: clamp(24px, 9vw, 130px); background: linear-gradient(90deg, #0a0f6ef2 0%, #0a0f6ed9 30%, #0a0f6e55 48%, transparent 64%); }
 #titleUI h1 { margin: 0; font-size: clamp(54px, 13vmin, 112px); font-weight: 700; letter-spacing: 0.08em; line-height: 1.05; }
-#titleUI h1 span { display: block; font-size: 0.16em; font-weight: 400; letter-spacing: 0.5em; color: var(--dim); margin: 0 0 0.6em 0.3em; }
-#titleUI .version { margin: 0 0 22px 4px; font-size: 13px; color: #ffe38a; letter-spacing: 0.04em; }
-#titleUI .lead { margin: 14px 0 10px 4px; font-size: clamp(13px, 2.2vmin, 16px); line-height: 1.9; color: #dfe3ff; }
+#titleUI .version { margin: 16px 0 22px 4px; font-size: 13px; color: #ffe38a; letter-spacing: 0.04em; }
 #titleUI nav { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .menu { background: none; border: 0; padding: 7px 4px; font-size: clamp(16px, 3vmin, 20px); }
 .menu::before { content: '　'; }
@@ -237,8 +235,7 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     <div id="log"></div><div id="choices"></div><p id="tap"></p>
     <div id="titleUI">
       <div>
-        <h1><span>YOIYAMI</span>よいやみ</h1>
-        <p class="lead">夜、一人でベンチに座る少女のために街を歩く。<br>選んだ紙片で、彼女の「これから」が変わる。</p>
+        <h1>よいやみ</h1>
         <p class="version" id="version"></p>
         <nav>
           <button class="menu" id="start">はじめから</button>
@@ -246,7 +243,7 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
           <button class="menu" id="openPieces">紙片一覧</button>
         </nav>
       </div>
-      <small>7班 中間発表版（仮素材）。学校の場面に、学校に行けていない子についての会話が出てきます。</small>
+      <small>7班（仮素材）。学校の場面に、学校に行けていない子についての会話が出てきます。</small>
     </div>
   </section>
   <section id="map" class="screen sky" hidden>
@@ -318,7 +315,8 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 // v0.3.1 2026-11-23: 歩く時に跳ねる動き、ベンチで歩いて登場、上のボタンを大きく
 // v0.4 2026-11-30: 山口さんの報告（11/25〜30）を反映。ボタンを「☰」にしまう、コラージュの説明とスマホの配置、揺れを小さく、
 //                  トイレの声をタップで送る、どの会話も飛ばせる、開発用の場所移動（URL の末尾に ?dev）
-const VERSION = { name: 'v0.4', date: '2026-11-30' };
+// v0.4.1 2026-11-30: タイトルの英字と宣伝文句を消す。物の説明・エンド・コラージュの説明の、読点で溜める言い方や飾った文を普通の文にする
+const VERSION = { name: 'v0.4.1', date: '2026-11-30' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）· 仮素材';
 // ===================================================================================================
@@ -329,30 +327,30 @@ document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '�
 // ===================================================================================================
 const EVENTS = {
   residential: [
-    { id: 'C01', x: 420, name: '自販機の下で光る小銭', q: '自販機の下で、小銭が光っている。', opts: [['交番に届ける', '誠実', 'day'], ['自分のものにする', 'ちゃっかり', 'night']] },
-    { id: 'C02', x: 820, name: '点滅する街灯', q: '街灯が、ちかちか点滅している。', opts: [['軽く叩いてみる', '大胆', 'day'], ['眺める', '夢見がち', 'night']] },
-    { id: 'C03', x: 1240, name: '車の来ない赤信号', q: '車は来ない。信号は赤のまま。', opts: [['青まで待つ', '律儀', 'day'], ['渡る', '合理的', 'lamp']] },
-    { id: 'C04', x: 1680, name: '塀の上の猫', q: '塀の上から、猫がこっちを見ている。', opts: [['手を伸ばす', '愛着', 'day'], ['鳴きまねをする', '無邪気', 'lamp']] },
+    { id: 'C01', x: 420, name: '自販機の下で光る小銭', q: '自販機の下で小銭が光っている。', opts: [['交番に届ける', '誠実', 'day'], ['自分のものにする', 'ちゃっかり', 'night']] },
+    { id: 'C02', x: 820, name: '点滅する街灯', q: '街灯がちかちか点滅している。', opts: [['軽く叩いてみる', '大胆', 'day'], ['眺める', '夢見がち', 'night']] },
+    { id: 'C03', x: 1240, name: '車の来ない赤信号', q: '車は来ないけど、信号は赤のまま。', opts: [['青まで待つ', '律儀', 'day'], ['渡る', '合理的', 'lamp']] },
+    { id: 'C04', x: 1680, name: '塀の上の猫', q: '塀の上から猫がこっちを見ている。', opts: [['手を伸ばす', '愛着', 'day'], ['鳴きまねをする', '無邪気', 'lamp']] },
     { id: 'C05', x: 2140, name: 'シャッターの落書き', q: 'シャッターに落書きがある。', opts: [['描き足す', 'いたずら好き', 'lamp'], ['消そうとする', '真面目', 'day']] },
     { id: 'C06', x: 2580, name: 'めくれたカラスよけネット', kind: 'net' },
-    { id: 'C07', x: 3000, name: '掲示板のチラシ', q: '掲示板に、フリースクールの広告が貼ってある。', opts: [['広告を読む', 'フリースクール', 'special']] },
+    { id: 'C07', x: 3000, name: '掲示板のチラシ', q: '掲示板にフリースクールの広告が貼ってある。', opts: [['広告を読む', 'フリースクール', 'special']] },
   ],
   park: [
-    { id: 'C08', x: 420, name: '砂場の作りかけの城', q: '砂場に、作りかけの城が残っている。', opts: [['完成させる', '凝り性', 'night'], ['崩す', '破壊衝動', 'night']] },
+    { id: 'C08', x: 420, name: '砂場の作りかけの城', q: '砂場に作りかけの城が残っている。', opts: [['完成させる', '凝り性', 'night'], ['崩す', '破壊衝動', 'night']] },
     { id: 'C09', x: 820, name: '揺れるブランコ', q: '誰も乗っていないブランコが揺れている。', opts: [['揺れを止める', '現実的', 'lamp'], ['一緒に漕ぐ', 'ロマンチスト', 'night']] },
-    { id: 'C10', x: 1220, name: '木に引っかかった風船', q: '木の枝に、風船が引っかかっている。', opts: [['取って下に降ろす', '几帳面', 'day'], ['空に放す', '自由奔放', 'lamp']] },
-    { id: 'C11', x: 1600, name: '出しっぱなしの水飲み場', q: '水飲み場の水が、出しっぱなしになっている。', opts: [['止める', 'マメ', 'day'], ['飲む', '美食家', 'lamp']] },
+    { id: 'C10', x: 1220, name: '木に引っかかった風船', q: '木の枝に風船が引っかかっている。', opts: [['取って下に降ろす', '几帳面', 'day'], ['空に放す', '自由奔放', 'lamp']] },
+    { id: 'C11', x: 1600, name: '出しっぱなしの水飲み場', q: '水飲み場の水が出しっぱなしになっている。', opts: [['止める', 'マメ', 'day'], ['飲む', '美食家', 'lamp']] },
     { id: 'C12', x: 1960, name: '忘れられたサッカーボール', kind: 'lifting' },
     { id: 'C13', x: 2360, name: '片側のシーソー', kind: 'seesaw' },
     { id: 'C14', x: 2800, name: 'すべりだい', q: 'すべりだいがある。', opts: [['上から滑る', 'ほがらか', 'lamp'], ['下から逆に登る', 'わんぱく', 'day']] },
-    { id: 'C15', x: 3220, name: 'ベンチで光るスマホ', q: 'ベンチの上でスマホが光っている。誰かの投稿が、次々に流れていく。', opts: [['流れる投稿を見る', 'デジタル', 'special']] },
+    { id: 'C15', x: 3220, name: 'ベンチで光るスマホ', q: 'ベンチの上でスマホが光っている。誰かの投稿が次々に流れている。', opts: [['流れる投稿を見る', 'デジタル', 'special']] },
   ],
   school: [
     { id: 'C16', x: 460, name: '13段ある階段', q: '階段がある。13段あるように見える。', opts: [['段数を数える', 'オカルトマニア', 'night']] },
     { id: 'C17', x: 980, name: '「廊下を走るな」の張り紙', kind: 'poster' },
     { id: 'C18', x: 1560, name: '女子トイレの扉', kind: 'door' },
-    { id: 'C19', x: 2100, name: '落とし物箱の本', q: '落とし物箱に、図書館の本が入っている。', opts: [['返却する', '図書館', 'special']] },
-    { id: 'C20', x: 2620, name: 'はがれた掲示物', q: '掲示物が、半分はがれている。', opts: [['なおす', '良心的', 'day'], ['破る', '破滅的', 'night']] },
+    { id: 'C19', x: 2100, name: '落とし物箱の本', q: '落とし物箱に図書館の本が入っている。', opts: [['返却する', '図書館', 'special']] },
+    { id: 'C20', x: 2620, name: 'はがれた掲示物', q: '掲示物が半分はがれている。', opts: [['なおす', '良心的', 'day'], ['破る', '破滅的', 'night']] },
   ],
 };
 const EXTRA_PIECES = [['綺麗好き', 'day'], ['天邪鬼', 'night'], ['根気強い', 'day'], ['諦めがいい', 'night'], ['無関心', 'night'], ['アウトドア', 'day'], ['インドア', 'night'], ['さみしがり', 'night'], ['割り切りがいい', 'day'], ['反抗的', 'lamp'], ['素直', 'day'], ['強がり', 'day'], ['繊細', 'night']];
@@ -364,12 +362,12 @@ const MAPS = {
 const SHADOWS = [720, 1280, 1830, 2360];
 // エンドの文は、企画書 2-5「結末の内容」を短い文にした仮のもの（本文はシナリオ担当が書く）。
 const ENDS = {
-  E01: { name: '昼の足音', lines: ['朝が来た。', '少女は、玄関のドアノブに手をかける。', '昼間、外に出てみようかと思う。', 'よいやみの姿は、もう見えない。'] },
-  E02: { name: '午前2時のシェルター', lines: ['閉めたカーテンの内側。', '少女とよいやみは、並んで座っている。', '二人だけの、あたたかい時間。'] },
-  E03: { name: 'イマジナリーな箱庭', lines: ['少女は同じベンチの上で、街を眺め続けている。', '街をかけまわるよいやみが、ガラスに映る。', 'その姿は、少女そのものだった。'] },
-  E04: { name: 'あなたの居場所', lines: ['少女は、昼間を図書館で過ごすようになった。', '本棚の影で、よいやみがほほえんでいる。'] },
-  E05: { name: '画面の向こう', lines: ['スマホの画面に、少女の投稿が流れる。', '「わかる」と返す投稿が、いくつも続いていく。'] },
-  E06: { name: 'ひだまりの輪', lines: ['同じくらいの年の子たちが、少女を囲んでいる。', '少女の口元に、やわらかい笑みが浮かぶ。'] },
+  E01: { name: '昼の足音', lines: ['朝になった。', '少女は玄関のドアノブに手をかける。', '昼間に外へ出てみようと思う。', 'よいやみの姿はもう見えない。'] },
+  E02: { name: '午前2時のシェルター', lines: ['閉めたカーテンの内側で、少女はよいやみに寄り添って座っている。'] },
+  E03: { name: 'イマジナリーな箱庭', lines: ['少女は同じベンチの上で街を眺め続けている。', '街をかけまわるよいやみがガラスに映る。', 'その姿は少女そのものだった。'] },
+  E04: { name: 'あなたの居場所', lines: ['少女は昼間を図書館で過ごすようになった。', '本棚の影でよいやみがほほえんでいる。'] },
+  E05: { name: '画面の向こう', lines: ['スマホの画面に少女の投稿が流れる。', '「わかる」と返す投稿がいくつも続く。'] },
+  E06: { name: 'ひだまりの輪', lines: ['同じくらいの年の子たちが少女を囲んでいる。', '少女の口元にやわらかい笑みが浮かぶ。'] },
 };
 const WEIGHT = [1, 2, 1, 2, 3, 2, 1, 2, 1];
 const SCORE = { day: 1, night: -1, lamp: 0, special: 0 };
@@ -895,7 +893,7 @@ function collage() {
   scene++; f.slot = Array(9).fill(null); picked = null; show('collage'); setTop({});
   // 背面の文は配置の軽いヒント（企画書 2-4）。文面は仮。
   // 説明は紙片より上に、読める色で出す（11/25 山口さん「紙片の下なのと、文字が背景に埋もれて見えづらい」）
-  $('#collageHint').textContent = '集めた9枚を並べて、少女に渡します。\n真ん中ほど、その子の中心にある部分。端ほど、表に出ている部分。\nあたたかい色は外へ向かう心、つめたい色は内にこもる心。赤い縁の紙片を真ん中に置くと、行き先が変わります。';
+  $('#collageHint').textContent = '集めた9枚を並べて、少女に渡します。\n真ん中のマスに置いた紙片ほど、結末に強く効きます。\nオレンジの紙片は外へ向かう心、青は内にこもる心、白はどちらでもない。赤い縁の紙片を真ん中に置くと、結末が変わります。';
   renderCollage();
 }
 function pieceHtml(i, where) { const p = f.hand[i], r = (p.name.charCodeAt(0) * 7 + i * 3) % 9 - 4; return `<button class="piece a-${p.attr}${picked === i ? ' picked' : ''}" data-${where}="${i}" style="--r:${r}deg">${p.name}</button>`; }
@@ -905,7 +903,7 @@ function renderCollage() {
   $('#hand').innerHTML = f.hand.map((p, i) => (placed.has(i) ? '' : pieceHtml(i, 'hand'))).join('');
   const empty = f.slot.filter((s) => s === null).length;
   $('#give').disabled = empty > 0;
-  $('#collageStep').textContent = empty === 0 ? '9枚並べ終わりました。よければ「少女に渡す」を押してください。'
+  $('#collageStep').textContent = empty === 0 ? '9枚並べ終わりました。「少女に渡す」を押すと渡せます。'
     : picked === null ? `① 手元の紙片を1枚選ぶ。マスまでドラッグしても置ける（あと${empty}枚）` : '② 置きたいマスを選ぶ（真ん中がいちばん大事）';
 }
 // ドラッグ: 紙片を押したまま動かして、マスの上で離すと置く（置いてあるマスなら入れ替わる）。
