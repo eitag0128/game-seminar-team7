@@ -6,6 +6,12 @@ import type { Page } from '@playwright/test';
 const URL = '/yoiyami/index.html';
 const game = (page: Page) => page.locator('#game');
 const px = async (page: Page) => Number(await game(page).getAttribute('data-px'));
+/** 物の位置（マップの x）。背景を差し替えても試験が動くよう、ページから読む。 */
+const X = (page: Page, id: string) => page.evaluate((key) => {
+  const all = [...Object.values((0, eval)('EVENTS') as Record<string, { id: string; x: number }[]>).flat(), ...((0, eval)('tutorialList') as { id: string; x: number }[])];
+  return all.find((e) => e.id === key)!.x;
+}, id);
+const W = (page: Page, map: string) => page.evaluate((key) => ((0, eval)('MAPS') as Record<string, { width: number }>)[key].width, map);
 const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/yoiyami-${name}.png` });
 
 function watchErrors(page: Page): string[] {
@@ -40,8 +46,8 @@ async function walkTo(page: Page, x: number, run = true): Promise<void> {
 }
 
 /** 物の所まで歩いて調べ、option 番目を選ぶ。 */
-async function inspect(page: Page, x: number, option = 0): Promise<void> {
-  await walkTo(page, x);
+async function inspect(page: Page, id: string, option = 0): Promise<void> {
+  await walkTo(page, await X(page, id));
   await page.keyboard.press('Enter');
   await page.locator('#ask .choice').nth(option).click({ timeout: 15000 });
   await page.waitForTimeout(250);
@@ -55,12 +61,12 @@ async function skipToTutorial(page: Page): Promise<void> {
 }
 
 async function finishTutorial(page: Page, kick: boolean): Promise<void> {
-  await walkTo(page, 700);
+  await walkTo(page, await X(page, 'CAN'));
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: kick ? '蹴とばす' : 'ゴミ箱に捨てる' }).click();
   if (!kick) {
     await expect(page.locator('#guide')).toBeVisible();
-    await walkTo(page, 1500);
+    await walkTo(page, await X(page, 'BIN'));
     await page.keyboard.press('Enter');
   }
   await expect(game(page)).toHaveAttribute('data-screen', 'bench', { timeout: 10000 });
@@ -117,13 +123,13 @@ test('PC: title, intro, tutorial, nine pieces in the residential area and park, 
   await shot(page, 'tutorial');
   await finishTutorial(page, false);
 
-  for (const x of [420, 820, 1240, 1680]) await inspect(page, x, 0);
+  for (const id of ['C01', 'C02', 'C03', 'C04']) await inspect(page, id, 0);
   await shot(page, 'residential');
-  await inspect(page, 2140, 1); // 消そうとする → 真面目
+  await inspect(page, 'C05', 1); // 消そうとする → 真面目
   // ネット: 1回直して公園へ行き、戻るとまためくれている。
-  await inspect(page, 2580, 0);
+  await inspect(page, 'C06', 0);
   await expect(game(page)).toHaveAttribute('data-explore', '5');
-  await walkTo(page, 3340);
+  await walkTo(page, (await W(page, 'residential')) - 60);
   await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-map', 'park');
   await page.waitForTimeout(900);
@@ -131,14 +137,14 @@ test('PC: title, intro, tutorial, nine pieces in the residential area and park, 
   await walkTo(page, 100);
   await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-map', 'residential');
-  await inspect(page, 2580, 0);
+  await inspect(page, 'C06', 0);
   await expect(page.locator('#bagList')).toContainText('根気強い');
-  await walkTo(page, 3340);
+  await walkTo(page, (await W(page, 'residential')) - 60);
   await page.keyboard.press('Enter');
-  await inspect(page, 1220, 0);
-  await inspect(page, 1600, 0);
+  await inspect(page, 'C10', 0);
+  await inspect(page, 'C11', 0);
   // リフティング: 1回目で外す → インドア
-  await walkTo(page, 1960);
+  await walkTo(page, await X(page, 'C12'));
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'リフティングをする' }).click();
   await shot(page, 'lifting');
@@ -161,8 +167,8 @@ test('PC: title, intro, tutorial, nine pieces in the residential area and park, 
   await shot(page, 'end1');
   await page.locator('#back').click();
   await page.getByRole('button', { name: 'エンド一覧' }).click();
-  await expect(page.locator('#bookList')).toContainText('昼の足音');
-  await expect(page.locator('#bookList li', { hasText: '？？？' })).toHaveCount(5);
+  await expect(page.locator('#bookBody')).toContainText('昼の足音');
+  await expect(page.locator('#bookBody li', { hasText: '？？？' })).toHaveCount(5);
   expect(errors).toEqual([]);
 });
 
@@ -171,27 +177,28 @@ test('school corridor: shadows, the door voices, the poster, the library piece i
   const errors = watchErrors(page);
   await skipToTutorial(page);
   await finishTutorial(page, true);
-  for (const x of [420, 820, 1240, 1680, 3000]) await inspect(page, x, 1 % 2 === 1 && x !== 3000 ? 1 : 0);
-  await walkTo(page, 3340); await page.keyboard.press('Enter');
+  for (const id of ['C01', 'C02', 'C03', 'C04', 'C07']) await inspect(page, id, id === 'C07' ? 0 : 1);
+  await walkTo(page, (await W(page, 'residential')) - 60); await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-map', 'park');
   // シーソー: すぐ降りる → 割り切りがいい
-  await walkTo(page, 2360); await page.keyboard.press('Enter');
+  await walkTo(page, await X(page, 'C13')); await page.keyboard.press('Enter');
   await page.getByRole('button', { name: '座る' }).click();
   await page.getByRole('button', { name: '降りる' }).click();
   await expect(page.locator('#bagList')).toContainText('割り切りがいい');
-  await walkTo(page, 3540); await page.keyboard.press('Enter');
+  await walkTo(page, (await W(page, 'park')) - 60); await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-map', 'school');
   // 生徒の影の近くでは画面が揺らぐ
-  await walkTo(page, 720);
+  await walkTo(page, await page.evaluate(() => ((0, eval)('SHADOWS') as number[])[0]));
   await expect(page.locator('#map')).toHaveClass(/uneasy/);
   await shot(page, 'school-shadow');
   // 張り紙を読んだ後、歩いて進む → 素直
-  await walkTo(page, 980, false); await page.keyboard.press('Enter');
+  const poster = await X(page, 'C17');
+  await walkTo(page, poster, false); await page.keyboard.press('Enter');
   await page.getByRole('button', { name: '読んだ' }).click();
-  await walkTo(page, 1300, false);
+  await walkTo(page, poster + 320, false);
   await expect(page.locator('#bagList')).toContainText('素直');
   // 女子トイレの扉: 声が流れた後に選ぶ
-  await walkTo(page, 1560); await page.keyboard.press('Enter');
+  await walkTo(page, await X(page, 'C18')); await page.keyboard.press('Enter');
   // 扉の向こうの声は、1行ずつタップ / Enter で送る
   await expect(page.locator('.voices span')).toHaveCount(1);
   for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(100); }
@@ -202,7 +209,7 @@ test('school corridor: shadows, the door voices, the poster, the library piece i
   await expect(page.locator('.voices span')).toHaveCount(4);
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'その場を離れる' }).click({ timeout: 15000 });
-  await inspect(page, 2100, 0);
+  await inspect(page, 'C19', 0);
   await expect(game(page)).toHaveAttribute('data-explore', '9');
   await expect(game(page)).toHaveAttribute('data-screen', 'bench', { timeout: 10000 });
   await talk(page);
@@ -261,7 +268,8 @@ test.describe('phone landscape', () => {
       await expect.poll(until, { intervals: [40], timeout: 30000 }).toBe(true);
       await page.locator(id).dispatchEvent('pointerup', init);
     };
-    await hold('#tr', async () => (await px(page)) >= 680);
+    const can = await X(page, 'CAN');
+    await hold('#tr', async () => (await px(page)) >= can - 30);
     await page.getByRole('button', { name: '調べる' }).tap();
     await shot(page, 'phone-ask');
     for (const button of await page.locator('#ask .choice').all()) {
@@ -276,7 +284,8 @@ test.describe('phone landscape', () => {
     await expect(game(page)).toHaveAttribute('data-screen', 'map');
     await shot(page, 'phone-howto');
     await page.getByRole('button', { name: '探索をはじめる' }).tap();
-    await hold('#tr', async () => (await px(page)) >= 400);
+    const first = await X(page, 'C02');
+    await hold('#tr', async () => (await px(page)) >= first - 30);
     await page.getByRole('button', { name: '調べる' }).tap();
     await page.locator('#ask .choice').first().tap();
     await expect(game(page)).toHaveAttribute('data-explore', '1');
@@ -360,7 +369,7 @@ test('dev menu (?dev): jump to a place, jump to the collage; the conversation af
   await page.getByRole('button', { name: 'はじめから' }).click();
   await page.getByRole('button', { name: '会話を飛ばす' }).click();
   await page.waitForTimeout(300);
-  await walkTo(page, 700); await page.keyboard.press('Enter');
+  await walkTo(page, await X(page, 'CAN')); await page.keyboard.press('Enter');
   await page.getByRole('button', { name: '蹴とばす' }).click();
   await expect(game(page)).toHaveAttribute('data-screen', 'bench', { timeout: 10000 });
   await expect(page.locator('#log .msg').first()).toBeVisible();
@@ -402,4 +411,37 @@ test.describe('small phone (375×632, like an iPhone in Safari)', () => {
     await give.tap();
     await expect(game(page)).toHaveAttribute('data-screen', 'bench');
   });
+});
+
+test('save to a slot, continue from the title; settings keep the volume; staff and end list open', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = watchErrors(page);
+  await skipToTutorial(page);
+  await finishTutorial(page, true);
+  await inspect(page, 'C02', 0);
+  await expect(game(page)).toHaveAttribute('data-explore', '1');
+  await page.getByRole('button', { name: 'メニュー' }).click();
+  await page.getByRole('button', { name: 'セーブ' }).click();
+  await page.locator('[data-slot-save="1"]').click();
+  await expect(page.locator('[data-slot-save="1"]')).toContainText('住宅街・紙片 1');
+  await shot(page, 'save');
+  await page.locator('#closeBook').click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'つづきから' })).toBeEnabled();
+  await page.getByRole('button', { name: 'つづきから' }).click();
+  await page.locator('[data-slot-load="1"]').click();
+  await expect(game(page)).toHaveAttribute('data-screen', 'map');
+  await expect(game(page)).toHaveAttribute('data-map', 'residential');
+  await expect(game(page)).toHaveAttribute('data-explore', '1');
+  await page.goto(URL);
+  await page.getByRole('button', { name: '設定' }).click();
+  await page.locator('#volBgm').fill('20');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('yoiyami-settings') || '{}').bgm)).toBe(0.2);
+  await page.locator('#closeBook').click();
+  await page.getByRole('button', { name: 'スタッフ' }).click();
+  await expect(page.locator('#bookBody')).toContainText('生成AI');
+  await page.locator('#closeBook').click();
+  await page.getByRole('button', { name: '紙片一覧' }).click();
+  await expect(page.locator('#bookBody .cards img').first()).toHaveJSProperty('complete', true);
+  expect(errors).toEqual([]);
 });

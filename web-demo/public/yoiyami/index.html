@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>よいやみ</title>
 <style>
-/* よいやみ 中間発表版。企画書（2026-11-09 ときとまる）とデザイナーの絵（2026-11-13 さりー）をもとにした仮素材版。
-   色は 11/12 ときとまるさん「背景の彩度上げりゃ黒も映えてよくない？」に合わせて、彩度の高い青の夜にしている。 */
+/* よいやみ。企画書（2026-11-09 尾上美空）をもとに作る。
+   2026-12-06 版: 背景は尾上さんの絵（11/30、生成AI）、よいやみは尾上さんの絵（11/28）、紙片は山口さんの絵（11/25〜30）と形。
+   足りない絵（背景の続き・ベンチ・エンド・紙片のアイコンの残り）は、それらに合わせて生成AIで作った（materials/yoiyami/README.md）。 */
 :root { --ink: #f3f1ff; --dim: #a9b2ff; --red: #ff8f8a; --paper: #f4efe6; --black: #17171b; font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif; color: var(--ink); background: #0a0f6e; }
 * { box-sizing: border-box; }
 body { margin: 0; height: 100dvh; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -22,14 +23,20 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* 1280×720 で描いた場面を、画面の高さに合わせて拡大縮小する */
 .stage { position: absolute; left: 50%; bottom: 0; width: 1280px; height: 720px; margin-left: -640px; transform-origin: 50% 100%; transform: scale(var(--s)); }
 .stage svg.bg { position: absolute; inset: 0; }
-/* よいやみは 64×64 のドット絵（11/19 山口さんのドット絵と同じ粗さ）。拡大しても滲ませない。 */
+/* よいやみは 32×32 のドット絵（11/28 尾上さん）。拡大しても滲ませない。 */
 .sprite { position: absolute; width: 150px; height: 150px; margin-left: -75px; pointer-events: none; image-rendering: pixelated; transform-origin: 50% 96%; }
-.bldg { position: absolute; bottom: 200px; image-rendering: pixelated; pointer-events: none; }
+.panel { position: absolute; image-rendering: pixelated; pointer-events: none; }
+.floor { position: absolute; left: 0; bottom: 0; height: 80px; background: #141650; }
 
 /* ベンチ */
-#bench.dawn { background: linear-gradient(#35409f 0%, #b98bc4 55%, #ffc9a8 100%); transition: background 2.5s; }
-#bench .lampglow .lit { transition: opacity 2.5s; }
-#bench.dawn .lampglow .lit { opacity: 0; }
+/* ベンチの絵は 16:9。横に余る所は同じ絵を暗くして敷く */
+#bench { background: #0b0f52; isolation: isolate; }
+#bench::before, #bench::after { content: ''; position: absolute; inset: -20px; z-index: -1; pointer-events: none; background: url(img/bench-night.jpg) center bottom / cover; filter: brightness(0.55) blur(6px); transition: opacity 2.5s; }
+#bench::after { background-image: url(img/bench-dawn.jpg); opacity: 0; }
+#bench.dawn::after { opacity: 1; }
+.benchbg { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; image-rendering: pixelated; pointer-events: none; transition: opacity 2.5s; }
+.benchbg.dawnimg { opacity: 0; }
+#bench.dawn .benchbg.dawnimg { opacity: 1; }
 #benchYoi { bottom: 196px; left: 1500px; transition: left 1.6s linear; }
 #log { position: absolute; left: 50%; bottom: calc(430px * var(--s)); width: min(540px, 92vw); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .msg { max-width: 84%; padding: 9px 15px; border-radius: 16px; font-size: clamp(14px, 2.2vmin + 6px, 17px); line-height: 1.6; animation: up 0.35s ease-out; transition: opacity 0.5s; box-shadow: 0 2px 0 #0a0f6e55; }
@@ -51,35 +58,28 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #titleUI nav { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .menu { background: none; border: 0; padding: 7px 4px; font-size: clamp(16px, 3vmin, 20px); }
 .menu::before { content: '　'; }
+.menu:disabled { opacity: 0.35; cursor: default; }
+.menu:disabled::before { content: '　' !important; }
 .menu:hover::before, .menu:focus-visible::before { content: '▸'; color: var(--red); }
 #titleUI small { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 11px; color: #c5cbff; padding: 0 12px; }
 
 /* 探索マップ */
 #world, #far { position: absolute; left: 0; bottom: 0; height: 720px; transform-origin: 0 100%; will-change: transform; }
 #far svg, #world svg.bg { position: absolute; left: 0; top: 0; }
-.obj { position: absolute; bottom: 202px; transform: translateX(-50%); }
-.obj svg { display: block; overflow: visible; }
-.obj.done { opacity: 0.45; }
+/* 調べられる物は背景の絵に描いてある。.obj はその上に重ねる見えない枠（高さ＝物の高さ）で、上に紙が浮かぶ */
+.obj { position: absolute; bottom: 172px; width: 40px; margin-left: -20px; }
+.obj .canbody { position: absolute; left: 50%; bottom: -8px; width: 51px; margin-left: -25px; image-rendering: pixelated; }
+.obj.carry .canbody { display: none; }
 .scrap { position: absolute; left: 50%; top: -46px; width: 22px; height: 26px; margin-left: -11px; background: var(--paper); clip-path: polygon(0 8%, 60% 0, 100% 22%, 92% 100%, 18% 92%); animation: scrap 1.6s ease-in-out infinite; }
 .obj.done .scrap, .obj.noscrap .scrap { display: none; }
 .obj.near .scrap { background: #ffe38a; }
 @keyframes scrap { 50% { transform: translateY(-7px) rotate(8deg); } }
-.exit { position: absolute; bottom: 202px; transform: translateX(-50%); }
-#player { bottom: 198px; z-index: 5; }
-.shadow-kid { position: absolute; bottom: 200px; width: 70px; height: 190px; margin-left: -35px; opacity: 0.6; filter: blur(3px); animation: sway 3.4s ease-in-out infinite; }
+.exit { position: absolute; bottom: 172px; transform: translateX(-50%); }
+#player { bottom: 166px; z-index: 5; }
+.shadow-kid { position: absolute; bottom: 170px; width: 70px; height: 190px; margin-left: -35px; opacity: 0.6; filter: blur(3px); animation: sway 3.4s ease-in-out infinite; }
 @keyframes sway { 50% { transform: translateX(16px) skewX(5deg) scaleY(1.03); opacity: 0.35; } }
 #map.uneasy #world { animation: uneasy 0.22s steps(2) infinite; }
 @keyframes uneasy { 50% { filter: hue-rotate(-18deg) brightness(0.9); margin-bottom: 2px; } }
-[data-id="C02"] .lit { animation: flick 2.3s steps(1) infinite; }
-.netflat, .obj.fixed .netopen { display: none; }
-.obj.fixed .netflat { display: inline; }
-@keyframes flick { 0%, 100% { opacity: 1; } 8% { opacity: 0.15; } 12% { opacity: 1; } 46% { opacity: 0.2; } 50% { opacity: 0.9; } 54% { opacity: 0.1; } 60% { opacity: 1; } }
-.glint { animation: glint 1.4s ease-in-out infinite; }
-@keyframes glint { 50% { opacity: 0.25; } }
-.swing { transform-origin: 85px 14px; animation: swing 2.2s ease-in-out infinite alternate; }
-@keyframes swing { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
-.drip { animation: drip 0.5s linear infinite; }
-@keyframes drip { to { stroke-dashoffset: -16; } }
 .roll { animation: roll 1.9s cubic-bezier(.2,.6,.3,1) forwards; }
 @keyframes roll { from { transform: translateX(760px) rotate(2160deg); } to { transform: translateX(0) rotate(0); } }
 .kicked { animation: kicked 0.8s cubic-bezier(.2,.6,.6,1) forwards; }
@@ -172,20 +172,18 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #menu small { display: block; margin: 8px 14px 2px; font-size: 11px; color: #a9b2ff; }
 
 /* コラージュ */
-#collage { background: #20184a; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; align-items: center; gap: clamp(14px, 4vw, 44px); padding: 14px; overflow-y: auto; }
+#collage { background: #20184a url(img/collage-bg.jpg) center / cover; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; align-items: center; gap: clamp(14px, 4vw, 44px); padding: 14px; overflow-y: auto; }
 #collageHint { margin: 0; padding: 10px 12px; background: #0a0f6e; border-radius: 4px; font-size: 14px !important; line-height: 1.75 !important; color: #fff3c4 !important; white-space: pre-line; }
-#collage::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(12deg, #ffffff05 0 2px, transparent 2px 9px); }
+#collage::before { content: ''; position: absolute; inset: 0; background: #0a0f6e66; }
 #backText { position: absolute; inset: 0; display: grid; place-content: end center; padding-bottom: 4vh; font-size: clamp(12px, 2.4vmin, 19px); line-height: 2; color: #ffffff30; text-align: center; white-space: pre-line; pointer-events: none; font-weight: 700; }
 #grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: min(52vmin, 400px); aspect-ratio: 1; padding: 10px; background: #f4efe614; border-radius: 3px; }
 .slot { position: relative; border: 1.5px dashed #ffffff40; display: grid; place-items: stretch; }
 .slot.center { border-color: #ffe38a; border-style: solid; }
 .slot.ok { background: #ffffff18; }
-.piece { touch-action: none; position: relative; width: 100%; height: 100%; min-height: 0; border: 0; padding: 4px; font-size: clamp(11px, 2vmin, 15px); font-weight: 700; line-height: 1.25; display: grid; place-items: center; text-align: center; color: #1d1b33; transform: rotate(var(--r, 0deg)); clip-path: polygon(2% 6%, 34% 0, 70% 4%, 100% 2%, 97% 40%, 100% 96%, 60% 100%, 28% 96%, 0 100%, 4% 52%); }
-.piece.a-day { background: linear-gradient(140deg, #ffd79a, #ffb062); }
-.piece.a-night { background: linear-gradient(140deg, #b9c8ff, #7f97f0); }
-.piece.a-lamp { background: linear-gradient(140deg, #fbf7ee, #ddd6c6); }
-.piece.a-special { background: linear-gradient(140deg, #fff, #ffd2cf); box-shadow: inset 0 0 0 3px var(--red); }
-.piece.picked { filter: brightness(1.15) drop-shadow(0 0 0 #fff); outline: 3px solid #fff; outline-offset: -3px; }
+.piece { touch-action: none; position: relative; width: 100%; height: 100%; min-height: 0; border: 0; padding: 0; background: none; transform: rotate(var(--r, 0deg)); }
+.piece img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 0 #0006); }
+.piece .pn { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); padding: 0 5px; border-radius: 3px; background: #17171bd9; color: #fff; font-size: clamp(10px, 1.6vmin, 13px); font-weight: 700; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+.piece.picked img { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 2px #fff) brightness(1.1); }
 #collage .side { position: relative; display: flex; flex-direction: column; gap: 12px; max-width: 330px; }
 #collage h2 { margin: 0; font-size: clamp(18px, 3.4vmin, 24px); }
 #collage .side p { margin: 0; font-size: 13px; color: #cfd4ff; line-height: 1.8; }
@@ -207,8 +205,7 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* エンド */
 #end { background: #000; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 #end .cg { position: relative; min-height: 0; }
-#end .cg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#end .cg img { position: absolute; }
+#end .cg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 #end .text { position: relative; padding: 46px 18px calc(18px + env(safe-area-inset-bottom)); text-align: center; background: linear-gradient(transparent, #000 46px); margin-top: -46px; }
 #end .no { font-size: 12px; letter-spacing: 0.3em; color: #b8b8c8; }
 #end h2 { margin: 2px 0 10px; font-size: clamp(22px, 5vmin, 36px); }
@@ -223,7 +220,32 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #book ul { margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 #book li { padding: 6px 12px; border-radius: 3px; background: #ffffff18; font-size: 14px; }
 #book li.got { background: var(--paper); color: #1d1b33; }
-#book li.a-day { background: #ffc37a; } #book li.a-night { background: #9db4ff; } #book li.a-special { background: #ffb0ac; }
+#book ul.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+#book .cards li { padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+#book .cards li.got { background: #ffffff14; color: var(--ink); }
+#book .cards img { width: 84px; height: 84px; object-fit: contain; }
+#book .cards b { font-size: 14px; }
+#book .cards small { font-size: 11px; line-height: 1.5; color: #c5cbff; }
+#book .cards li:not(.got) img { filter: brightness(0) opacity(0.35); }
+#book ul.ends li { padding: 0; overflow: hidden; width: min(200px, 44%); }
+#book ul.ends button { width: 100%; padding: 0 0 6px; background: none; border: 0; text-align: center; }
+#book ul.ends img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; image-rendering: pixelated; }
+#book ul.ends li:not(.got) img { filter: brightness(0) opacity(0.4); }
+#book .staff { margin: 0 0 16px; font-size: 14px; line-height: 2; }
+#book .staff dt { color: #a9b2ff; font-size: 12px; }
+#book .staff dd { margin: 0 0 6px; }
+#book .note { font-size: 12px; line-height: 1.8; color: #c5cbff; }
+#book .slots { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+#book .slots button { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; background: #ffffff14; border: 1px solid #ffffff33; border-radius: 6px; text-align: left; font-size: 15px; }
+#book .slots button:disabled { opacity: 0.4; cursor: default; }
+#book .slots small { color: #c5cbff; font-size: 12px; }
+#book label.vol { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 15px; }
+#book label.vol input { flex: 1; }
+#book .backlog { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
+#book .backlog .msg { animation: none; }
+#cgView { position: absolute; inset: 0; z-index: 22; background: #000; display: grid; place-items: center; }
+#cgView img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+#cgView p { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0; text-align: center; font-size: 14px; color: #ddd; text-shadow: 0 1px 2px #000; }
 .tag { position: absolute; right: 8px; bottom: 6px; font-size: 10px; color: #ffffff66; pointer-events: none; z-index: 9; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; } }
 </style>
@@ -239,11 +261,14 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
         <p class="version" id="version"></p>
         <nav>
           <button class="menu" id="start">はじめから</button>
+          <button class="menu" id="continue">つづきから</button>
           <button class="menu" id="openEnds">エンド一覧</button>
           <button class="menu" id="openPieces">紙片一覧</button>
+          <button class="menu" id="openSettings">設定</button>
+          <button class="menu" id="openStaff">スタッフ</button>
         </nav>
       </div>
-      <small>7班（仮素材）。学校の場面に、学校に行けていない子についての会話が出てきます。</small>
+      <small>ゲーム制作演習 7班。学校の場面に、学校に行けていない子についての会話が出てきます。</small>
     </div>
   </section>
   <section id="map" class="screen sky" hidden>
@@ -289,6 +314,10 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     <div id="menu" hidden>
       <button class="mi" id="sound" aria-pressed="true">音 オン</button>
       <button class="mi" id="help" hidden>遊び方</button>
+      <button class="mi" id="save" hidden>セーブ</button>
+      <button class="mi" id="load">ロード</button>
+      <button class="mi" id="openLog">会話ログ</button>
+      <button class="mi" id="menuSettings">設定</button>
       <button class="mi" id="openReport">意見・バグを書く</button>
       <button class="mi" id="toTitle" hidden>タイトルへ</button>
       <div id="devMenu" hidden><small>開発用：すぐに移動</small>
@@ -305,7 +334,8 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
     <div class="row"><span class="done" id="reportDone"></span><button class="plain" id="reportClose">閉じる</button><button class="choice" id="reportCopy">コピーする</button></div>
   </div></div>
   <div id="flash"></div>
-  <div id="book" hidden><div class="inner"><h2 id="bookTitle"></h2><ul id="bookList"></ul><button class="choice" id="closeBook">閉じる</button></div></div>
+  <div id="book" hidden><div class="inner"><h2 id="bookTitle"></h2><div id="bookBody"></div><button class="choice" id="closeBook">閉じる</button></div></div>
+  <div id="cgView" hidden><img alt=""><p></p></div>
   <span class="tag" id="tag"></span>
 </div>
 <script>
@@ -316,9 +346,11 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 // v0.4 2026-11-30: 山口さんの報告（11/25〜30）を反映。ボタンを「☰」にしまう、コラージュの説明とスマホの配置、揺れを小さく、
 //                  トイレの声をタップで送る、どの会話も飛ばせる、開発用の場所移動（URL の末尾に ?dev）
 // v0.4.1 2026-11-30: タイトルの英字と宣伝文句を消す。物の説明・エンド・コラージュの説明の、読点で溜める言い方や飾った文を普通の文にする
-const VERSION = { name: 'v0.4.1', date: '2026-11-30' };
+// v1.0 2026-12-06: 背景を尾上さんの絵（生成AI）に、よいやみを尾上さんの絵に、紙片を山口さんの絵と形にした。足りない絵は生成AIで作った。
+//                  BGM（長迫さん）、つづきから（セーブ3つと自動セーブ）、設定、会話ログ、エンドの絵の一覧、紙片の説明、スタッフを足した
+const VERSION = { name: 'v1.0', date: '2026-12-06' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
-document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）· 仮素材';
+document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
 // ===================================================================================================
 // データ。企画書「よいやみ 企画書・ゲーム詳細設計」（2026-11-09 ときとまる）の 1-7、2-4、2-5 より。
 // 属性: day=昼(+1) night=夜(-1) lamp=灯(0) special=特殊(0、中央に置いた時だけ特殊エンド)。
@@ -327,39 +359,88 @@ document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '�
 // ===================================================================================================
 const EVENTS = {
   residential: [
-    { id: 'C01', x: 420, name: '自販機の下で光る小銭', q: '自販機の下で小銭が光っている。', opts: [['交番に届ける', '誠実', 'day'], ['自分のものにする', 'ちゃっかり', 'night']] },
-    { id: 'C02', x: 820, name: '点滅する街灯', q: '街灯がちかちか点滅している。', opts: [['軽く叩いてみる', '大胆', 'day'], ['眺める', '夢見がち', 'night']] },
-    { id: 'C03', x: 1240, name: '車の来ない赤信号', q: '車は来ないけど、信号は赤のまま。', opts: [['青まで待つ', '律儀', 'day'], ['渡る', '合理的', 'lamp']] },
-    { id: 'C04', x: 1680, name: '塀の上の猫', q: '塀の上から猫がこっちを見ている。', opts: [['手を伸ばす', '愛着', 'day'], ['鳴きまねをする', '無邪気', 'lamp']] },
-    { id: 'C05', x: 2140, name: 'シャッターの落書き', q: 'シャッターに落書きがある。', opts: [['描き足す', 'いたずら好き', 'lamp'], ['消そうとする', '真面目', 'day']] },
-    { id: 'C06', x: 2580, name: 'めくれたカラスよけネット', kind: 'net' },
-    { id: 'C07', x: 3000, name: '掲示板のチラシ', q: '掲示板にフリースクールの広告が貼ってある。', opts: [['広告を読む', 'フリースクール', 'special']] },
+    { id: 'C01', p: 1, sx: 200, top: 150, name: '自販機の下で光る小銭', q: '自販機の下で小銭が光っている。', opts: [['交番に届ける', '誠実', 'day'], ['自分のものにする', 'ちゃっかり', 'night']] },
+    { id: 'C02', p: 0, sx: 285, top: 70, name: '点滅する街灯', q: '街灯がちかちか点滅している。', opts: [['軽く叩いてみる', '大胆', 'day'], ['眺める', '夢見がち', 'night']] },
+    { id: 'C03', p: 1, sx: 362, top: 80, name: '車の来ない赤信号', q: '車は来ないけど、信号は赤のまま。', opts: [['青まで待つ', '律儀', 'day'], ['渡る', '合理的', 'lamp']] },
+    { id: 'C04', p: 1, sx: 606, top: 140, name: '塀の上の猫', q: '塀の上から猫がこっちを見ている。', opts: [['手を伸ばす', '愛着', 'day'], ['鳴きまねをする', '無邪気', 'lamp']] },
+    { id: 'C05', p: 1, sx: 871, top: 140, name: 'シャッターの落書き', q: 'シャッターに落書きがある。', opts: [['描き足す', 'いたずら好き', 'lamp'], ['消そうとする', '真面目', 'day']] },
+    { id: 'C06', p: 0, sx: 548, top: 200, name: 'めくれたカラスよけネット', kind: 'net' },
+    { id: 'C07', p: 0, sx: 372, top: 176, name: '掲示板のチラシ', q: '掲示板にフリースクールの広告が貼ってある。', opts: [['広告を読む', 'フリースクール', 'special']] },
   ],
   park: [
-    { id: 'C08', x: 420, name: '砂場の作りかけの城', q: '砂場に作りかけの城が残っている。', opts: [['完成させる', '凝り性', 'night'], ['崩す', '破壊衝動', 'night']] },
-    { id: 'C09', x: 820, name: '揺れるブランコ', q: '誰も乗っていないブランコが揺れている。', opts: [['揺れを止める', '現実的', 'lamp'], ['一緒に漕ぐ', 'ロマンチスト', 'night']] },
-    { id: 'C10', x: 1220, name: '木に引っかかった風船', q: '木の枝に風船が引っかかっている。', opts: [['取って下に降ろす', '几帳面', 'day'], ['空に放す', '自由奔放', 'lamp']] },
-    { id: 'C11', x: 1600, name: '出しっぱなしの水飲み場', q: '水飲み場の水が出しっぱなしになっている。', opts: [['止める', 'マメ', 'day'], ['飲む', '美食家', 'lamp']] },
-    { id: 'C12', x: 1960, name: '忘れられたサッカーボール', kind: 'lifting' },
-    { id: 'C13', x: 2360, name: '片側のシーソー', kind: 'seesaw' },
-    { id: 'C14', x: 2800, name: 'すべりだい', q: 'すべりだいがある。', opts: [['上から滑る', 'ほがらか', 'lamp'], ['下から逆に登る', 'わんぱく', 'day']] },
-    { id: 'C15', x: 3220, name: 'ベンチで光るスマホ', q: 'ベンチの上でスマホが光っている。誰かの投稿が次々に流れている。', opts: [['流れる投稿を見る', 'デジタル', 'special']] },
+    { id: 'C08', p: 1, sx: 150, top: 228, name: '砂場の作りかけの城', q: '砂場に作りかけの城が残っている。', opts: [['完成させる', '凝り性', 'night'], ['崩す', '破壊衝動', 'night']] },
+    { id: 'C09', p: 0, sx: 690, top: 115, name: '揺れるブランコ', q: '誰も乗っていないブランコが揺れている。', opts: [['揺れを止める', '現実的', 'lamp'], ['一緒に漕ぐ', 'ロマンチスト', 'night']] },
+    { id: 'C10', p: 1, sx: 395, top: 80, name: '木に引っかかった風船', q: '木の枝に風船が引っかかっている。', opts: [['取って下に降ろす', '几帳面', 'day'], ['空に放す', '自由奔放', 'lamp']] },
+    { id: 'C11', p: 1, sx: 485, top: 190, name: '出しっぱなしの水飲み場', q: '水飲み場の水が出しっぱなしになっている。', opts: [['止める', 'マメ', 'day'], ['飲む', '美食家', 'lamp']] },
+    { id: 'C12', p: 1, sx: 570, top: 236, name: '忘れられたサッカーボール', kind: 'lifting' },
+    { id: 'C13', p: 1, sx: 652, top: 214, name: '片側のシーソー', kind: 'seesaw' },
+    { id: 'C14', p: 1, sx: 800, top: 165, name: 'すべりだい', q: 'すべりだいがある。', opts: [['上から滑る', 'ほがらか', 'lamp'], ['下から逆に登る', 'わんぱく', 'day']] },
+    { id: 'C15', p: 1, sx: 925, top: 205, name: 'ベンチで光るスマホ', q: 'ベンチの上でスマホが光っている。誰かの投稿が次々に流れている。', opts: [['流れる投稿を見る', 'デジタル', 'special']] },
   ],
   school: [
-    { id: 'C16', x: 460, name: '13段ある階段', q: '階段がある。13段あるように見える。', opts: [['段数を数える', 'オカルトマニア', 'night']] },
-    { id: 'C17', x: 980, name: '「廊下を走るな」の張り紙', kind: 'poster' },
-    { id: 'C18', x: 1560, name: '女子トイレの扉', kind: 'door' },
-    { id: 'C19', x: 2100, name: '落とし物箱の本', q: '落とし物箱に図書館の本が入っている。', opts: [['返却する', '図書館', 'special']] },
-    { id: 'C20', x: 2620, name: 'はがれた掲示物', q: '掲示物が半分はがれている。', opts: [['なおす', '良心的', 'day'], ['破る', '破滅的', 'night']] },
+    { id: 'C16', p: 0, sx: 120, top: 80, name: '13段ある階段', q: '階段がある。13段あるように見える。', opts: [['段数を数える', 'オカルトマニア', 'night']] },
+    { id: 'C17', p: 0, sx: 255, top: 118, name: '「廊下を走るな」の張り紙', kind: 'poster' },
+    { id: 'C18', p: 0, sx: 840, top: 95, name: '女子トイレの扉', kind: 'door' },
+    { id: 'C19', p: 0, sx: 575, top: 185, name: '落とし物箱の本', q: '落とし物箱に図書館の本が入っている。', opts: [['返却する', '図書館', 'special']] },
+    { id: 'C20', p: 0, sx: 722, top: 124, name: 'はがれた掲示物', q: '掲示物が半分はがれている。', opts: [['なおす', '良心的', 'day'], ['破る', '破滅的', 'night']] },
   ],
 };
-const EXTRA_PIECES = [['綺麗好き', 'day'], ['天邪鬼', 'night'], ['根気強い', 'day'], ['諦めがいい', 'night'], ['無関心', 'night'], ['アウトドア', 'day'], ['インドア', 'night'], ['さみしがり', 'night'], ['割り切りがいい', 'day'], ['反抗的', 'lamp'], ['素直', 'day'], ['強がり', 'day'], ['繊細', 'night']];
-const MAPS = {
-  residential: { name: '住宅街', width: 3400, next: 'park' },
-  park: { name: '公園', width: 3600, prev: 'residential', next: 'school' },
-  school: { name: '学校の廊下', width: 3000, prev: 'park' },
+// 紙片の絵と説明。絵は山口さんの紙の形（11/27）と、山口さんのアイコン6枚（綺麗好き・天邪鬼・誠実・ちゃっかり・大胆・夢見がち）。残りのアイコンはそれに合わせて生成AIで作った。
+const PIECE = {
+  '綺麗好き': { img: 'img/piece/p01.png', desc: '空き缶を拾って、ゴミ箱に捨てた' },
+  '天邪鬼': { img: 'img/piece/p02.png', desc: '空き缶を蹴とばした' },
+  '誠実': { img: 'img/piece/p03.png', desc: '自販機の下の小銭を交番に届けた' },
+  'ちゃっかり': { img: 'img/piece/p04.png', desc: '自販機の下の小銭を自分のものにした' },
+  '大胆': { img: 'img/piece/p05.png', desc: '点滅する街灯を軽く叩いた' },
+  '夢見がち': { img: 'img/piece/p06.png', desc: '点滅する街灯をじっと眺めた' },
+  '律儀': { img: 'img/piece/p07.png', desc: '車の来ない赤信号で、青になるまで待った' },
+  '合理的': { img: 'img/piece/p08.png', desc: '車の来ない赤信号を渡った' },
+  '愛着': { img: 'img/piece/p09.png', desc: '塀の上の猫に手を伸ばした' },
+  '無邪気': { img: 'img/piece/p10.png', desc: '塀の上の猫に鳴きまねをした' },
+  'いたずら好き': { img: 'img/piece/p11.png', desc: 'シャッターの落書きに描き足した' },
+  '真面目': { img: 'img/piece/p12.png', desc: 'シャッターの落書きを消そうとした' },
+  '根気強い': { img: 'img/piece/p13.png', desc: 'めくれたカラスよけネットを2回直した' },
+  '諦めがいい': { img: 'img/piece/p14.png', desc: '2回目にめくれたネットは直さなかった' },
+  '無関心': { img: 'img/piece/p15.png', desc: 'めくれたネットを直さなかった' },
+  'フリースクール': { img: 'img/piece/p16.png', desc: '掲示板でフリースクールの広告を読んだ' },
+  '凝り性': { img: 'img/piece/p17.png', desc: '砂場の作りかけの城を完成させた' },
+  '破壊衝動': { img: 'img/piece/p18.png', desc: '砂場の作りかけの城を崩した' },
+  '現実的': { img: 'img/piece/p19.png', desc: '揺れるブランコを止めた' },
+  'ロマンチスト': { img: 'img/piece/p20.png', desc: '揺れるブランコを一緒に漕いだ' },
+  '几帳面': { img: 'img/piece/p21.png', desc: '木に引っかかった風船を下に降ろした' },
+  '自由奔放': { img: 'img/piece/p22.png', desc: '木に引っかかった風船を空に放した' },
+  'マメ': { img: 'img/piece/p23.png', desc: '出しっぱなしの水飲み場を止めた' },
+  '美食家': { img: 'img/piece/p24.png', desc: '出しっぱなしの水飲み場の水を飲んだ' },
+  'アウトドア': { img: 'img/piece/p25.png', desc: 'サッカーボールでリフティングを10回以上した' },
+  'インドア': { img: 'img/piece/p26.png', desc: 'リフティングが10回に届かなかった' },
+  'さみしがり': { img: 'img/piece/p27.png', desc: '片側のシーソーに長く座っていた' },
+  '割り切りがいい': { img: 'img/piece/p28.png', desc: '片側のシーソーからすぐ降りた' },
+  'ほがらか': { img: 'img/piece/p29.png', desc: 'すべりだいを上から滑った' },
+  'わんぱく': { img: 'img/piece/p30.png', desc: 'すべりだいを下から逆に登った' },
+  'デジタル': { img: 'img/piece/p31.png', desc: 'ベンチで光るスマホの投稿を見た' },
+  'オカルトマニア': { img: 'img/piece/p32.png', desc: '13段ある階段の段数を数えた' },
+  '反抗的': { img: 'img/piece/p33.png', desc: '張り紙を読んだ後、廊下を走った' },
+  '素直': { img: 'img/piece/p34.png', desc: '張り紙を読んだ後、廊下を歩いた' },
+  '強がり': { img: 'img/piece/p35.png', desc: '女子トイレの扉をノックした' },
+  '繊細': { img: 'img/piece/p36.png', desc: '女子トイレの扉の前から離れた' },
+  '図書館': { img: 'img/piece/p37.png', desc: '落とし物箱の図書館の本を返した' },
+  '良心的': { img: 'img/piece/p38.png', desc: 'はがれた掲示物をなおした' },
+  '破滅的': { img: 'img/piece/p39.png', desc: 'はがれた掲示物を破った' }
 };
-const SHADOWS = [720, 1280, 1830, 2360];
+const EXTRA_PIECES = [['綺麗好き', 'day'], ['天邪鬼', 'night'], ['根気強い', 'day'], ['諦めがいい', 'night'], ['無関心', 'night'], ['アウトドア', 'day'], ['インドア', 'night'], ['さみしがり', 'night'], ['割り切りがいい', 'day'], ['反抗的', 'lamp'], ['素直', 'day'], ['強がり', 'day'], ['繊細', 'night']];
+// 背景。元絵は 1024×340。高さ 720 に拡大して横に並べる。ground は元絵の中の歩道の高さ。
+// 住宅街1枚目・公園2枚目・学校は尾上さんの絵（11/30）。住宅街2枚目・公園1枚目は、尾上さんの絵に合わせて生成AIで作った続き。
+const K = 720 / 340, PW = Math.round(1024 * K), FLOOR = 550;
+const MAPS = {
+  residential: { name: '住宅街', next: 'park', panels: [{ src: 'img/bg/residential-1.png', ground: 276 }, { src: 'img/bg/residential-2.png', ground: 276 }] },
+  park: { name: '公園', prev: 'residential', next: 'school', panels: [{ src: 'img/bg/park-1.png', ground: 258 }, { src: 'img/bg/park-2.png', ground: 258 }] },
+  school: { name: '学校の廊下', prev: 'park', panels: [{ src: 'img/bg/school-1.png', ground: 270 }] },
+};
+for (const [id, m] of Object.entries(MAPS)) {
+  m.width = m.panels.length * PW;
+  for (const e of EVENTS[id]) { e.x = Math.round(e.p * PW + e.sx * K); e.h = Math.max(40, Math.round((m.panels[e.p].ground - e.top) * K)); }
+}
+const SHADOWS = [860, 1370, 2000];
 // エンドの文は、企画書 2-5「結末の内容」を短い文にした仮のもの（本文はシナリオ担当が書く）。
 const ENDS = {
   E01: { name: '昼の足音', lines: ['朝になった。', '少女は玄関のドアノブに手をかける。', '昼間に外へ出てみようと思う。', 'よいやみの姿はもう見えない。'] },
@@ -372,138 +453,15 @@ const ENDS = {
 const WEIGHT = [1, 2, 1, 2, 3, 2, 1, 2, 1];
 const SCORE = { day: 1, night: -1, lamp: 0, special: 0 };
 const MAX_EXPLORE = 9;
-// よいやみ: 11/16 の待機3枚（前の枝毛を消した版）と走り2枚を、ドット絵にしたもの（materials/yoiyami に元の絵）。
-const IMG = { idle: ['img/yoiyami-idle1.png', 'img/yoiyami-idle2.png', 'img/yoiyami-idle3.png', 'img/yoiyami-idle2.png'], run: ['img/yoiyami-run1.png', 'img/yoiyami-run2.png'] };
-// ビル: 11/20 山口さんの仮背景2種。1つずつ描いてもらい、プログラムで並べる（11/16 の相談どおり）。
-const BUILDINGS = [{ src: 'img/building-wide.png', w: 309, h: 366 }, { src: 'img/building-tall.png', w: 174, h: 371 }];
+// よいやみ: 尾上さんのドット絵4枚（11/28、GIF と同じ順で 0.2 秒ずつ）。歩く時も同じ4枚を速く回す。
+const IMG = { idle: ['img/yoi-1.png', 'img/yoi-2.png', 'img/yoi-3.png', 'img/yoi-4.png'], run: ['img/yoi-1.png', 'img/yoi-2.png', 'img/yoi-3.png', 'img/yoi-4.png'] };
 const SE = { select: 'se/select.wav', step: 'se/step.wav', get: 'se/correct.wav', move: 'se/warp.wav' };
+// BGM は長迫さんの曲（11/23 と 11/30）。11/30 の曲をタイトル・ベンチ・コラージュ・エンドに、11/23 の曲を街に使う（曲の割り当ては仮）。
+const BGM = { main: 'bgm/main.mp3', street: 'bgm/street.mp3' };
+const END_IMG = { E01: 'img/end/e01.jpg', E02: 'img/end/e02.jpg', E03: 'img/end/e03.jpg', E04: 'img/end/e04.jpg', E05: 'img/end/e05.jpg', E06: 'img/end/e06.jpg' };
 
-// ===================================================================================================
-// 絵（全部仮）。SVG を文字列で作る。よいやみだけはデザイナー（さりーさん）の絵。
-// ===================================================================================================
-const C = { far: '#1421a8', mid: '#0f1890', dark: '#0a1066', edge: '#5e72ff', walk: '#2233c8', road: '#0a0f5e', win: '#ffd3e2', win2: '#ffc98a', off: '#1c2bc4', lamp: '#fff3c4', leaf: '#0f4f9a', leaf2: '#1467a8' };
-function rng(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function skyline(width, seed, base = 520) {
-  const r = rng(seed); let out = '';
-  for (let x = -40; x < width; ) {
-    const w = 70 + r() * 150, h = 120 + r() * 260;
-    out += `<rect x="${x | 0}" y="${base - h | 0}" width="${w | 0}" height="${h | 0}" fill="${C.far}"/>`;
-    for (let wy = base - h + 18; wy < base - 20; wy += 30) for (let wx = x + 12; wx < x + w - 16; wx += 24) if (r() < 0.16) out += `<rect x="${wx | 0}" y="${wy | 0}" width="9" height="12" fill="${r() < 0.7 ? C.win : C.win2}" opacity="0.8"/>`;
-    x += w + r() * 24;
-  }
-  return out;
-}
-function lampPost(x, gy = 520) {
-  const t = gy - 270;
-  return `<path d="M${x} ${gy}V${t}q0-26 26-26h22" fill="none" stroke="#2a3ad8" stroke-width="7"/><g class="lit"><rect x="${x + 36}" y="${t - 34}" width="46" height="14" rx="7" fill="${C.lamp}"/><path d="M${x + 44} ${t - 20}L${x - 70} ${gy}h260L${x + 74} ${t - 20}z" fill="${C.lamp}" opacity="0.13"/><ellipse cx="${x + 60}" cy="${gy + 2}" rx="130" ry="10" fill="${C.lamp}" opacity="0.18"/></g>`;
-}
-/** 山口さんのビルを、大きさと順番を変えながら並べる（地面 y=520 に下端を合わせる）。 */
-function buildingTiles(width, seed) {
-  const r = rng(seed); let out = '';
-  for (let x = 10; x < width - 60; ) {
-    const b = BUILDINGS[r() < 0.5 ? 0 : 1], k = 0.85 + r() * 0.45, w = Math.round(b.w * k);
-    out += `<img class="bldg" src="${b.src}" alt="" style="left:${x | 0}px;width:${w}px;height:${Math.round(b.h * k)}px">`;
-    x += w + 14 + r() * 40;
-  }
-  return out;
-}
-function poles(width) {
-  let out = '';
-  for (let x = 260; x < width; x += 760) out += `<path d="M${x} 520V110M${x - 46} 150h92M${x - 34} 184h68" stroke="${C.dark}" stroke-width="9" fill="none"/><path d="M${x - 46} 150q380 90 760 0M${x - 34} 184q380 70 760 0" stroke="${C.dark}" stroke-width="2" fill="none"/>`;
-  return out;
-}
-function houses(width, seed) {
-  const r = rng(seed); let out = '';
-  for (let x = 20; x < width - 100; ) {
-    const w = 190 + r() * 150, h = 200 + r() * 170, y = 520 - h;
-    out += `<rect x="${x | 0}" y="${y | 0}" width="${w | 0}" height="${h | 0}" fill="${r() < 0.5 ? C.mid : '#111b9c'}"/><rect x="${x - 6 | 0}" y="${y - 8 | 0}" width="${w + 12 | 0}" height="10" fill="${C.dark}"/>`;
-    if (r() < 0.5) out += `<rect x="${x + w * 0.6 | 0}" y="${y - 36 | 0}" width="34" height="28" fill="${C.dark}"/>`;
-    for (let wy = y + 28; wy < 440; wy += 62) for (let wx = x + 22; wx < x + w - 46; wx += 64) {
-      const lit = r() < 0.3;
-      out += `<rect x="${wx | 0}" y="${wy | 0}" width="34" height="34" fill="${lit ? (r() < 0.6 ? C.win : C.win2) : C.off}"/><path d="M${wx + 17 | 0} ${wy | 0}v34" stroke="${C.mid}" stroke-width="2"/>`;
-    }
-    out += `<rect x="${x + 14 | 0}" y="456" width="${w - 28 | 0}" height="64" fill="${C.dark}" opacity="0.5"/>`;
-    x += w + 26 + r() * 50;
-  }
-  for (let x = 260; x < width; x += 760) out += `<path d="M${x} 520V110M${x - 46} 150h92M${x - 34} 184h68" stroke="${C.dark}" stroke-width="9" fill="none"/><path d="M${x - 46} 150q380 90 760 0M${x - 34} 184q380 70 760 0" stroke="${C.dark}" stroke-width="2" fill="none"/>`;
-  return out;
-}
-function groundStreet(width) {
-  let dash = ''; for (let x = 40; x < width; x += 180) dash += `<rect x="${x}" y="630" width="90" height="6" fill="#2a3ad8" opacity="0.7"/>`;
-  return `<rect y="518" width="${width}" height="50" fill="${C.walk}"/><rect y="518" width="${width}" height="4" fill="${C.edge}"/><rect y="568" width="${width}" height="152" fill="${C.road}"/><rect y="568" width="${width}" height="5" fill="#141d8a"/>${dash}`;
-}
-function tree(x, s = 1) { return `<g transform="translate(${x} 520) scale(${s})"><path d="M-9 0V-150h18V0z" fill="${C.dark}"/><circle cx="0" cy="-210" r="92" fill="${C.leaf}"/><circle cx="-62" cy="-160" r="62" fill="${C.leaf}"/><circle cx="66" cy="-166" r="66" fill="${C.leaf}"/><circle cx="-26" cy="-236" r="46" fill="${C.leaf2}" opacity="0.7"/><circle cx="44" cy="-200" r="34" fill="${C.leaf2}" opacity="0.5"/></g>`; }
-const BG = {
-  residential: (w) => ({ far: skyline(w, 7), tiles: buildingTiles(w, 31), near: poles(w) + lampPost(1040) + lampPost(2380) + groundStreet(w) }),
-  park: (w) => {
-    let t = ''; const r = rng(99);
-    for (let x = 120; x < w; x += 330 + r() * 180) t += tree(x, 0.8 + r() * 0.5);
-    let fence = `<path d="M0 470H${w}M0 500H${w}" stroke="${C.dark}" stroke-width="5"/>`;
-    for (let x = 0; x < w; x += 60) fence += `<path d="M${x} 452V520" stroke="${C.dark}" stroke-width="6"/>`;
-    return { far: skyline(w, 53), near: fence + t + lampPost(640) + lampPost(1780) + lampPost(3020) + `<rect y="518" width="${w}" height="202" fill="#0f2f86"/><rect y="518" width="${w}" height="4" fill="#3d8ed0"/><ellipse cx="420" cy="540" rx="170" ry="16" fill="#1a4aa0"/>` };
-  },
-  school: (w) => {
-    let o = `<rect width="${w}" height="520" fill="#2b2548"/><rect y="380" width="${w}" height="140" fill="#211c3a"/><rect y="376" width="${w}" height="5" fill="#3b3466"/>`;
-    for (let x = 90; x < w; x += 520) o += `<rect x="${x}" y="110" width="250" height="190" fill="#18249e"/><path d="M${x} 110h250v190h-250zM${x + 125} 110v190M${x} 205h250" fill="none" stroke="#3b3466" stroke-width="7"/><rect x="${x + 30}" y="230" width="50" height="70" fill="#1421a8"/><rect x="${x + 150}" y="250" width="70" height="50" fill="#1421a8"/>`;
-    for (let x = 400; x < w; x += 520) o += `<rect x="${x}" y="170" width="150" height="350" fill="#342d58"/><rect x="${x + 16}" y="190" width="52" height="120" fill="#1b1730"/><rect x="${x + 82}" y="190" width="52" height="120" fill="#1b1730"/><path d="M${x + 75} 170v350" stroke="#211c3a" stroke-width="4"/><rect x="${x + 40}" y="130" width="70" height="26" fill="#3b3466"/>`;
-    for (let x = 200; x < w; x += 420) o += `<rect x="${x}" y="40" width="130" height="10" fill="#c9cfb8" opacity="0.5"/><path d="M${x} 50L${x - 80} 520h290L${x + 130} 50z" fill="#c9cfb8" opacity="0.04"/>`;
-    o += `<rect y="518" width="${w}" height="202" fill="#17132c"/><rect y="518" width="${w}" height="4" fill="#4a4380"/><rect y="600" width="${w}" height="3" fill="#221d3e"/>`;
-    return { far: '', near: o };
-  },
-};
-// 調べられる物の絵。[幅, 高さ, 中身]。足元が地面に付く。
-const K = C.dark, E = C.edge;
-const ART = {
-  CAN: [26, 34, `<g class="canbody"><rect x="3" y="4" width="20" height="30" rx="4" fill="#d9dbe8"/><rect x="3" y="12" width="20" height="10" fill="#ff8f8a"/><rect x="6" y="2" width="14" height="4" fill="#9aa0c0"/></g>`],
-  BIN: [70, 96, `<path d="M6 14h58l-7 82H13z" fill="#2a3ad8"/><path d="M14 22l6 68M28 22l2 68M42 22l-2 68M56 22l-6 68M9 40h52M11 62h48" stroke="${K}" stroke-width="3" fill="none"/><rect x="0" y="6" width="70" height="12" rx="4" fill="#3d4ff0"/>`],
-  C01: [110, 200, `<rect width="110" height="200" rx="5" fill="#e8ecff"/><rect x="8" y="10" width="94" height="96" fill="#12209e"/>${[0, 1, 2, 3].map((i) => `<rect x="${16 + i * 22}" y="22" width="14" height="26" rx="2" fill="${['#ff8f8a', '#ffe38a', '#9db4ff', '#f4efe6'][i]}"/><rect x="${16 + i * 22}" y="64" width="14" height="26" rx="2" fill="${['#9db4ff', '#ff8f8a', '#f4efe6', '#ffe38a'][i]}"/>`).join('')}<rect x="18" y="124" width="74" height="20" fill="#0a1066"/><rect x="18" y="156" width="74" height="26" fill="#c9cfee"/><ellipse cx="55" cy="204" rx="80" ry="8" fill="#e8ecff" opacity="0.2"/><circle class="glint" cx="34" cy="197" r="5" fill="#ffe38a"/>`],
-  C02: [120, 310, lampPost(20, 310)],
-  C03: [70, 270, `<path d="M35 270V60" stroke="#2a3ad8" stroke-width="8"/><rect x="8" y="0" width="54" height="104" rx="6" fill="${K}"/><rect x="16" y="8" width="38" height="40" fill="#ff5f5a"/><path d="M35 14a6 6 0 110 12a6 6 0 010-12M28 28h14v16H28z" fill="#7a1512"/><rect x="16" y="56" width="38" height="40" fill="#123a4a"/><rect x="20" y="150" width="30" height="40" rx="3" fill="#ffe38a" opacity="0.9"/>`],
-  C04: [240, 150, `<rect y="40" width="240" height="110" fill="#1a27b4"/><path d="M0 76h240M0 112h240M40 40v36M120 40v36M200 40v36M80 76v36M160 76v36M40 112v38M120 112v38M200 112v38" stroke="${K}" stroke-width="3"/><rect y="34" width="240" height="10" fill="#2a3ad8"/><path d="M96 36q-4-30 24-30q-6-10 0-14l8 10h14l8-10q6 4 0 14q10 8 8 24q26-6 40 8q8 10-6 10z" fill="#17171b" stroke="#8ea0ff" stroke-width="2"/><circle cx="132" cy="2" r="3" fill="#ffe38a"/><circle cx="146" cy="2" r="3" fill="#ffe38a"/>`],
-  C05: [210, 190, `<rect width="210" height="190" fill="#2636c8"/>${Array.from({ length: 11 }, (_, i) => `<path d="M0 ${12 + i * 16}h210" stroke="#1a27b4" stroke-width="3"/>`).join('')}<rect width="210" height="14" fill="${K}"/><path d="M40 120q20-60 40-10t40-20t30 40M60 150q50-20 90 0" fill="none" stroke="#ff8fc6" stroke-width="7" stroke-linecap="round"/><circle cx="160" cy="70" r="16" fill="none" stroke="#ffe38a" stroke-width="6"/>`],
-  C06: [190, 90, `<ellipse cx="60" cy="62" rx="40" ry="30" fill="#d9dbe8"/><ellipse cx="118" cy="66" rx="38" ry="26" fill="#c2c6dc"/><path d="M56 34l6-10 6 10M114 42l6-10 6 10" stroke="#9aa0c0" stroke-width="4" fill="none"/><g class="netflat" stroke="#5fe0c0" stroke-width="2.5" fill="none"><path d="M8 90q88-110 176 0"/><path d="M30 90q66-80 132 0M54 90q42-52 84 0M20 70h152M40 48h112M66 30h60"/></g><g class="netopen" stroke="#5fe0c0" stroke-width="2.5" fill="none"><path d="M8 90q50-80 96-66q10-30 50-36"/><path d="M30 90q40-56 70-50M20 70h70M40 48h56M104 24q20 4 40-14M120-4q10 10 0 22"/></g>`],
-  C07: [150, 190, `<path d="M22 190V50M128 190V50" stroke="#2a3ad8" stroke-width="8"/><rect y="0" width="150" height="120" rx="3" fill="#143a7a"/><rect x="6" y="6" width="138" height="108" fill="#1b4d96"/><rect x="14" y="14" width="46" height="60" fill="#f4efe6"/><rect x="68" y="14" width="66" height="44" fill="#ffd3e2"/><path d="M74 24h54M74 34h40M74 44h48" stroke="#ff8f8a" stroke-width="3"/><rect x="68" y="66" width="30" height="40" fill="#ffe38a"/><rect x="104" y="66" width="30" height="40" fill="#c9cfee"/><path d="M20 26h34M20 38h28M20 50h34" stroke="#9aa0c0" stroke-width="3"/>`],
-  C08: [220, 70, `<path d="M0 70q20-34 110-34t110 34z" fill="#c8b98a"/><rect x="70" y="14" width="70" height="30" fill="#e3d6a8"/><path d="M70 14v-10h14v10M98 14v-10h14v10M126 14v-10h14v10" fill="#e3d6a8"/><path d="M140 44q24-8 40 0v-18q-10-10-24 0z" fill="#b5a678"/><rect x="26" y="50" width="20" height="6" rx="2" fill="#ff8f8a" transform="rotate(-20 36 53)"/>`],
-  C09: [170, 230, `<path d="M10 230L50 12h70l40 218M50 12h70" fill="none" stroke="#2a3ad8" stroke-width="9" stroke-linejoin="round"/><g class="swing"><path d="M66 14v150M104 14v150" stroke="#9db4ff" stroke-width="3"/><rect x="56" y="162" width="58" height="10" rx="3" fill="#ffc37a"/></g>`],
-  C10: [240, 360, `${tree(120, 1.15).replace('translate(120 520)', 'translate(120 360)')}<path d="M168 150q6 30-4 60" stroke="#f4efe6" stroke-width="2" fill="none"/><ellipse cx="170" cy="118" rx="26" ry="32" fill="#ff5f5a"/><path d="M164 150h12l-6-8z" fill="#ff5f5a"/><ellipse cx="160" cy="106" rx="6" ry="10" fill="#ff9c98"/>`],
-  C11: [70, 130, `<path d="M20 130V50q0-12 12-12h6q12 0 12 12v80z" fill="#9aa0c0"/><rect x="10" y="30" width="50" height="12" rx="6" fill="#c9cfee"/><path d="M35 30V16h14" stroke="#c9cfee" stroke-width="6" fill="none"/><path class="drip" d="M50 18q14 0 12 60" stroke="#9de0ff" stroke-width="4" fill="none" stroke-dasharray="10 6"/><ellipse cx="62" cy="130" rx="26" ry="6" fill="#9de0ff" opacity="0.5"/>`],
-  C12: [40, 40, `<circle cx="20" cy="20" r="19" fill="#f4efe6" stroke="${K}" stroke-width="2"/><path d="M20 10l9 7-3 11h-12l-3-11zM20 10V1M29 17l9-3M26 28l6 8M14 28l-6 8M11 17l-9-3" fill="#17171b" stroke="#17171b" stroke-width="2"/>`],
-  C13: [260, 90, `<path d="M130 90l-22-44h44z" fill="#2a3ad8"/><g transform="rotate(-14 130 46)"><rect x="6" y="40" width="248" height="12" rx="4" fill="#ffc37a"/><path d="M30 40v-18h16M230 40v-18h-16" stroke="#9db4ff" stroke-width="5" fill="none"/></g>`],
-  C14: [250, 210, `<path d="M190 210V40h44v170M190 80h44M190 120h44M190 160h44" fill="none" stroke="#2a3ad8" stroke-width="8"/><path d="M196 46Q110 60 60 150T6 204" fill="none" stroke="#9db4ff" stroke-width="16" stroke-linecap="round"/><path d="M186 40h52v-22h-52z" fill="none" stroke="#ff8f8a" stroke-width="6"/>`],
-  C15: [200, 110, `<rect y="52" width="200" height="12" rx="3" fill="#8a6a4c"/><rect y="18" width="200" height="10" rx="3" fill="#8a6a4c"/><path d="M20 64v46M180 64v46M24 18v46M176 18v46" stroke="#5c452f" stroke-width="8"/><rect x="92" y="44" width="34" height="8" rx="2" fill="#17171b"/><rect x="94" y="45" width="30" height="5" fill="#bfe6ff"/><path d="M94 44L70-20h78L124 44z" fill="#bfe6ff" opacity="0.18" class="glint"/>`],
-  C16: [280, 260, `${Array.from({ length: 13 }, (_, i) => `<rect x="${i * 20}" y="${240 - i * 19}" width="${280 - i * 20}" height="20" fill="${i % 2 ? '#3b3466' : '#342d58'}"/>`).join('')}<path d="M0 240L260 -6" stroke="#5a5290" stroke-width="6"/><path d="M0 180L260 -66" stroke="#5a5290" stroke-width="4"/>`],
-  C17: [90, 250, `<rect y="0" width="90" height="120" fill="#f4efe6"/><path d="M12 0v-6M78 0v-6" stroke="#ff8f8a" stroke-width="6"/><text x="45" y="38" font-size="22" font-weight="700" text-anchor="middle" fill="#c8322c">廊下を</text><text x="45" y="68" font-size="22" font-weight="700" text-anchor="middle" fill="#c8322c">走るな</text><path d="M16 88h58M16 100h44" stroke="#9aa0c0" stroke-width="4"/>`],
-  C18: [130, 300, `<rect width="130" height="300" fill="#3d3568"/><rect x="8" y="8" width="114" height="284" fill="#2b2548"/><rect x="20" y="24" width="90" height="70" fill="#17132c"/><circle cx="104" cy="170" r="6" fill="#c9cfee"/><rect x="40" y="-44" width="50" height="36" rx="4" fill="#ff8fc6"/><circle cx="65" cy="-33" r="5" fill="#fff"/><path d="M57-12l8-14 8 14z" fill="#fff"/>`],
-  C19: [120, 90, `<path d="M6 30h108l-8 60H14z" fill="#8a6a4c"/><path d="M0 22h120v12H0z" fill="#a78560"/><rect x="34" y="-2" width="54" height="34" rx="2" fill="#2f8f7a" transform="rotate(-10 60 14)"/><rect x="40" y="6" width="30" height="6" fill="#f4efe6" transform="rotate(-10 60 14)"/><text x="60" y="68" font-size="15" text-anchor="middle" fill="#f4efe6">落とし物</text>`],
-  C20: [110, 260, `<rect width="110" height="130" fill="#e6e0d2"/><path d="M110 0v60L62 130H0V0z" fill="#f4efe6"/><path d="M110 60q-30 6-48 70q40-10 48-70" fill="#c9c2b0"/><path d="M14 22h70M14 40h60M14 58h66M14 76h40" stroke="#9aa0c0" stroke-width="4"/><circle cx="12" cy="8" r="4" fill="#ff8f8a"/>`],
-};
-// ベンチの場面。少女は座った後ろ姿だけで、顔は見せない（企画書「表情は見せない」）。
-function benchScene() {
-  return `<svg class="bg" width="1280" height="720" viewBox="0 0 1280 720">
-    ${poles(1280)}
-    <rect y="518" width="1280" height="202" fill="${C.walk}"/><rect y="518" width="1280" height="4" fill="${C.edge}"/><rect y="600" width="1280" height="120" fill="${C.road}"/>
-    <g class="lampglow">${lampPost(520)}</g>
-    <g transform="translate(560 404)">
-      <rect x="0" y="50" width="330" height="14" rx="4" fill="#8a6a4c"/><rect x="0" y="0" width="330" height="12" rx="4" fill="#8a6a4c"/><rect x="0" y="22" width="330" height="12" rx="4" fill="#8a6a4c"/>
-      <path d="M26 64v52M304 64v52M30 0v60M300 0v60" stroke="#5c452f" stroke-width="9"/>
-      <g transform="translate(96 -92)">
-        <path d="M18 62q-14 6-16 44v40h92v-40q-2-38-16-44z" fill="#f4efe6"/>
-        <path d="M2 106q46 14 92 0v40H2z" fill="#e2dccd"/>
-        <circle cx="48" cy="34" r="36" fill="#1a1440"/>
-        <path d="M12 34q0-36 36-36t36 36v36q-10 10-18 0v-20H30v20q-8 10-18 0z" fill="#1a1440"/>
-        <path d="M30 6q18-10 36 0" stroke="#3a2f78" stroke-width="5" fill="none" stroke-linecap="round"/>
-        <rect x="6" y="146" width="84" height="18" fill="#2a2a66"/>
-      </g>
-    </g></svg>`;
-}
-const END_CG = {
-  E01: `<rect width="640" height="360" fill="#2f2748"/><rect y="300" width="640" height="60" fill="#3d3460"/><rect x="330" y="34" width="150" height="268" fill="#fff3d0"/><path d="M330 34h150v268H330z" fill="none" stroke="#5c452f" stroke-width="10"/><path d="M330 34l-70 30v268l70-30z" fill="#8a6a4c"/><circle cx="276" cy="196" r="7" fill="#ffe38a"/><path d="M480 302L640 360H300l30-58z" fill="#fff3d0" opacity="0.35"/><path d="M330 34h150v120q-70 30-150 0z" fill="#9fd0ff"/><circle cx="440" cy="84" r="20" fill="#fff7e0"/><g transform="translate(218 330)"><path d="M-34 0v-78q0-30 34-30t34 30V0z" fill="#f4efe6"/><circle cy="-132" r="30" fill="#1a1440"/><path d="M-30-132q0-32 30-32t30 32v40q-10 8-16 0v-14h-28v14q-6 8-16 0z" fill="#1a1440"/><path d="M30-70q24-6 30-40" stroke="#f4efe6" stroke-width="14" fill="none" stroke-linecap="round"/></g>`,
-  E02: `<rect width="640" height="360" fill="#2a1d3a"/><path d="M60 0h520v250H60z" fill="#3a2a52"/>${Array.from({ length: 13 }, (_, i) => `<path d="M${70 + i * 40} 0q14 130 0 250" stroke="#4a3768" stroke-width="10" fill="none"/>`).join('')}<path d="M312 0v250" stroke="#17102a" stroke-width="4"/><ellipse cx="320" cy="330" rx="230" ry="60" fill="#ffc98a" opacity="0.18"/><g transform="translate(210 210)"><path d="M10 60q-10 6-12 40v40h80v-40q-2-34-12-40z" fill="#f4efe6"/><circle cx="38" cy="34" r="32" fill="#1a1440"/><path d="M6 34q0-32 32-32t32 32v30H6z" fill="#1a1440"/></g>`,
-  E03: `<rect width="640" height="360" fill="#0f1890"/>${skyline(640, 5, 300)}<rect y="290" width="640" height="70" fill="#2233c8"/><g transform="translate(60 150) scale(0.5)">${lampPost(40, 280)}</g><rect x="150" y="262" width="150" height="10" fill="#8a6a4c"/><g transform="translate(196 196) scale(0.6)"><path d="M10 60q-10 6-12 40v20h80v-20q-2-34-12-40z" fill="#f4efe6"/><circle cx="38" cy="34" r="32" fill="#1a1440"/><path d="M6 34q0-32 32-32t32 32v30H6z" fill="#1a1440"/></g><rect x="400" y="60" width="190" height="230" fill="#9db4ff" opacity="0.2"/><path d="M400 60h190v230H400z" fill="none" stroke="#c9cfee" stroke-width="6"/><g transform="translate(456 150)" opacity="0.75"><path d="M10 60q-10 6-12 40v40h80v-40q-2-34-12-40z" fill="#f4efe6"/><circle cx="38" cy="34" r="32" fill="#1a1440"/><path d="M6 34q0-32 32-32t32 32v30H6z" fill="#1a1440"/></g>`,
-  E04: `<rect width="640" height="360" fill="#f3e6c8"/><rect x="380" y="30" width="200" height="200" fill="#bfe6ff"/><path d="M380 30h200v200H380zM480 30v200M380 130h200" fill="none" stroke="#a78560" stroke-width="8"/><path d="M380 230L200 360h400l-20-130z" fill="#fff7e0" opacity="0.6"/>${[0, 1, 2].map((r) => `<rect x="20" y="${40 + r * 100}" width="300" height="12" fill="#8a6a4c"/>${Array.from({ length: 14 }, (_, i) => `<rect x="${28 + i * 20}" y="${52 + r * 100 - 70 - (i * 7 + r * 3) % 14}" width="15" height="${70 + (i * 7 + r * 3) % 14}" fill="${['#c8322c', '#2f8f7a', '#3d4ff0', '#ffc37a', '#8a6a4c'][(i + r) % 5]}"/>`).join('')}`).join('')}<rect x="0" y="340" width="640" height="20" fill="#8a6a4c"/><g transform="translate(430 232)"><rect x="-30" y="60" width="150" height="10" fill="#a78560"/><path d="M10 10q-8 4-10 30v20h70V40q-2-26-10-30z" fill="#f4efe6"/><circle cx="35" cy="-8" r="26" fill="#1a1440"/><path d="M9-8q0-28 26-28t26 28v34q-8 6-14 0V14H23v12q-6 6-14 0z" fill="#1a1440"/><rect x="60" y="44" width="40" height="8" fill="#2f8f7a"/></g>`,
-  E05: `<rect width="640" height="360" fill="#12122a"/><rect x="200" y="14" width="240" height="340" rx="22" fill="#17171b"/><rect x="212" y="40" width="216" height="290" fill="#f6f6fb"/>${[['#ffd3e2', 0, 150, '今日も夜の散歩'], ['#e2e6ff', 1, 120, 'わかる'], ['#e2e6ff', 1, 170, '私もそういう時ある'], ['#ffd3e2', 0, 130, '読んでくれてありがとう'], ['#e2e6ff', 1, 110, 'またね']].map(([c, side, w, t], i) => `<rect x="${side ? 222 : 418 - w}" y="${54 + i * 54}" width="${w}" height="38" rx="12" fill="${c}"/><text x="${(side ? 222 : 418 - w) + w / 2}" y="${78 + i * 54}" font-size="12" text-anchor="middle" fill="#1d1b33">${t}</text>`).join('')}<circle cx="320" cy="342" r="5" fill="#3a3a44"/>`,
-  E06: `<rect width="640" height="360" fill="#ffe9c4"/><circle cx="320" cy="150" r="230" fill="#fff7e0"/><rect y="290" width="640" height="70" fill="#d8c79a"/>${[[120, '#ff8f8a', 1], [220, '#9db4ff', 0.92], [420, '#2f8f7a', 0.95], [520, '#ffc37a', 1.02]].map(([x, c, s]) => `<g transform="translate(${x} 300) scale(${s})"><path d="M-34 0v-70q0-34 34-34t34 34V0z" fill="${c}"/><circle cy="-128" r="28" fill="#3a2f55"/></g>`).join('')}<g transform="translate(320 300)"><path d="M-36 0v-74q0-36 36-36t36 36V0z" fill="#f4efe6"/><circle cy="-134" r="30" fill="#1a1440"/><path d="M-30-134q0-32 30-32t30 32v24h-60z" fill="#1a1440"/><path d="M-10-118q10 8 20 0" stroke="#ff8f8a" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
-};
+// 空き缶だけは拾えるので、背景から切り出した絵を重ねる（背景の方の缶は消してある）。
+const ART = { CAN: 'img/can.png' };
 
 // ===================================================================================================
 // 状態と共通の道具
@@ -511,7 +469,7 @@ const END_CG = {
 const $ = (s) => document.querySelector(s);
 const game = $('#game');
 let f, scene = 0;
-function reset() { f = { explore: 0, hand: [], done: new Set(), net: 0, readPoster: false, posterWatch: false, carry: false, slot: Array(9).fill(null) }; }
+function reset() { f = { explore: 0, hand: [], done: new Set(), net: 0, netFixed: false, readPoster: false, posterWatch: false, ran: false, carry: false, slot: Array(9).fill(null) }; }
 reset();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function store(key, add) {
@@ -527,8 +485,8 @@ function show(id) {
   game.dataset.screen = id;
   const el = $('#' + id); el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade');
 }
-function setTop({ skip = false, title = true, help = false } = {}) {
-  $('#skip').hidden = !skip; $('#toTitle').hidden = !title; $('#help').hidden = !help;
+function setTop({ skip = false, title = true, help = false, save = false } = {}) {
+  $('#skip').hidden = !skip; $('#toTitle').hidden = !title; $('#help').hidden = !help; $('#save').hidden = !save;
   armTitle(false);
 }
 // 「タイトルへ」は押し間違えると最初からになるので、2回押した時だけ戻る。
@@ -537,7 +495,21 @@ function armTitle(on) { clearTimeout(titleArmed); titleArmed = 0; $('#toTitle').
 
 // 音。効果音はコンポーザー提供（materials/se）。学校のざわめきは素材がないので仮の音を作る。
 let soundOn = store('yoiyami-sound-off').length === 0, actx = null, murmur = null;
-function se(name, volume = 0.6) { if (!soundOn) return; try { const a = new Audio(SE[name]); a.volume = volume; a.play().catch(() => {}); } catch { /* 音が鳴らなくても遊べる */ } }
+// 設定（音量）。保存できない環境では既定のまま
+const settings = { bgm: 0.5, se: 0.8 };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('yoiyami-settings') || '{}')); } catch { /* 既定のまま */ }
+function saveSettings() { try { localStorage.setItem('yoiyami-settings', JSON.stringify(settings)); } catch { /* 保存できなくてもよい */ } }
+function se(name, volume = 0.6) { if (!soundOn || !settings.se) return; try { const a = new Audio(SE[name]); a.volume = Math.min(1, volume * settings.se); a.play().catch(() => {}); } catch { /* 音が鳴らなくても遊べる */ } }
+// BGM。ブラウザは最初に画面を触るまで音を出せないので、触った時に鳴らし直す。
+const bgmEl = new Audio(); bgmEl.loop = true; let bgmName = '';
+function bgm(name) {
+  if (name !== bgmName) { bgmName = name; if (name) { bgmEl.src = BGM[name]; } else bgmEl.pause(); }
+  bgmEl.volume = settings.bgm * (mapId === 'school' && name === 'street' ? 0.5 : 1);
+  game.dataset.bgm = name;
+  if (name && soundOn && settings.bgm > 0) bgmEl.play().catch(() => {}); else bgmEl.pause();
+}
+addEventListener('pointerdown', () => { if (bgmName && bgmEl.paused && soundOn && settings.bgm > 0) bgmEl.play().catch(() => {}); }, true);
+addEventListener('keydown', () => { if (bgmName && bgmEl.paused && soundOn && settings.bgm > 0) bgmEl.play().catch(() => {}); }, true);
 function setMurmur(level) {
   if (!soundOn || !window.AudioContext) { if (murmur) murmur.gain.value = 0; return; }
   if (!actx) {
@@ -552,15 +524,18 @@ function setMurmur(level) {
   murmur.gain.setTargetAtTime(level, actx.currentTime, 0.15);
 }
 function renderSound() { $('#sound').textContent = soundOn ? '音 オン' : '音 オフ'; $('#sound').setAttribute('aria-pressed', String(soundOn)); }
-$('#sound').onclick = () => { closeMenu(); soundOn = !soundOn; try { soundOn ? localStorage.removeItem('yoiyami-sound-off') : localStorage.setItem('yoiyami-sound-off', '["off"]'); } catch { /* 保存できなくてもよい */ } if (!soundOn) setMurmur(0); renderSound(); };
+$('#sound').onclick = () => { closeMenu(); soundOn = !soundOn; try { soundOn ? localStorage.removeItem('yoiyami-sound-off') : localStorage.setItem('yoiyami-sound-off', '["off"]'); } catch { /* 保存できなくてもよい */ } if (!soundOn) setMurmur(0); renderSound(); bgm(bgmName); };
 renderSound();
 
 // ===================================================================================================
 // 会話。吹き出しがチャットのように上へ流れて消える（企画書 2-6）。選択肢は赤い字。
 // ===================================================================================================
 const log = $('#log'), choices = $('#choices'), tap = $('#tap');
-$('#benchStage').innerHTML = `<svg class="bg" width="1280" height="720" viewBox="0 0 1280 720">${skyline(1280, 12)}</svg>` + buildingTiles(1280, 77) + benchScene() + `<img class="sprite" id="benchYoi" alt="よいやみ" src="${IMG.idle[0]}">`;
+// ベンチの絵（夜と夜明け）。少女は後ろ姿で、顔は見せない（企画書）。生成AIで作った。
+$('#benchStage').innerHTML = `<img class="benchbg" src="img/bench-night.jpg" alt=""><img class="benchbg dawnimg" src="img/bench-dawn.jpg" alt=""><img class="sprite" id="benchYoi" alt="よいやみ" src="${IMG.idle[0]}">`;
+const backlog = [];
 function say(who, text) {
+  backlog.push([who, text]); if (backlog.length > 200) backlog.shift();
   [...log.children].forEach((m, i, all) => { m.className = m.className.replace(/ old(er)?/g, '') + (i < all.length - 1 ? ' older' : ' old'); });
   while (log.children.length > 3) log.firstChild.remove();
   const m = document.createElement('div'); m.className = 'msg ' + who; m.textContent = text; log.append(m);
@@ -585,12 +560,13 @@ function benchReset(dawn = false) { log.innerHTML = ''; choices.innerHTML = ''; 
 function title() {
   scene++; reset(); benchReset(); setMurmur(0);
   $('#titleUI').hidden = false; $('#benchYoi').style.transition = 'none'; $('#benchYoi').style.left = '1500px'; void $('#benchYoi').offsetWidth; $('#benchYoi').style.transition = '';
-  show('bench'); game.dataset.screen = 'title'; setTop({ title: false });
+  show('bench'); game.dataset.screen = 'title'; setTop({ title: false }); bgm('main');
+  $('#continue').disabled = !SLOTS.some((k) => readSave(k));
 }
 // 序章（企画書 1-7 の ①〜㉔。台詞は企画書のまま）
 async function intro() {
   introRunning = true;
-  const my = ++scene; reset(); benchReset(); show('bench'); setTop({ skip: true });
+  const my = ++scene; reset(); benchReset(); show('bench'); setTop({ skip: true }); bgm('main'); backlog.length = 0;
   const yoi = $('#benchYoi'); yoi.style.transition = 'none'; yoi.style.left = '1500px'; void yoi.offsetWidth; yoi.style.transition = ''; await wait(500); if (my !== scene) return;
   benchWalkTo(1010); await wait(1700);
   if (!await lines(my, [['girl', 'こんばんは'], ['yoi', '何しているの'], ['girl', 'ここで街の様子を見ているの'], ['girl', '夜の街って落ち着いた感じがするでしょう。でも実は結構いろんなことが起こるんだよ'], ['girl', '例えば＿＿＿']])) return;
@@ -605,7 +581,7 @@ async function intro() {
 }
 // ⑨ 画面が切り替わり、街に空き缶が転がってきて中央で止まる。
 async function canCut(my) {
-  tutorialMode = true; cutscene = true; mapId = 'residential'; px = 700; buildMap(); show('map');
+  tutorialMode = true; cutscene = true; mapId = 'residential'; px = tutorialList[0].x; buildMap(); show('map');
   $('#hud').hidden = true; $('#hint').hidden = true; $('#player').hidden = true;
   world.querySelector('[data-id="CAN"]').classList.add('roll', 'noscrap');
   await wait(2700);
@@ -620,17 +596,15 @@ let wasMoving = false, mapAdvance = null;
 // よいやみの絵と動き。走りの絵2枚は髪の先しか違わず足が動かないので（11/16 山口さん「もっとぴょこぴょこさせなきゃ」）、
 // 1枚ごとに1歩ずつ小さく跳ねさせ、着地で少し縮める。待機はゆっくり息をする。
 // step: 1歩の秒数（0 なら待機）、right: 右へ進む時は左向きの絵を反転する。
-const RUN_LIFT = 4.7; // 走りの絵は足元が待機より2マス高いので、その分下げる
+// 尾上さんの4枚は、それだけで揺れる動きになっている。歩く時は少し速く回し、ほんの少しだけ跳ねる（大きいと画面酔いする。11/25 山口さん）。
 function poseSprite(el, t, step, right) {
   let frame, y = 0, sx = 1, sy = 1;
   if (step) {
     const n = Math.floor(t / step), phase = (t % step) / step, hop = Math.sin(phase * Math.PI);
     frame = IMG.run[n % IMG.run.length];
-    y = RUN_LIFT - hop * 3; // 跳ねる高さ。大きいと画面酔いする（11/25 山口さん）
-    sy = 1 - (1 - hop) * 0.025; sx = 1 + (1 - hop) * 0.015;
+    y = -hop * 2;
   } else {
-    frame = IMG.idle[Math.floor(t / 0.6) % IMG.idle.length];
-    sy = 1 + Math.sin(t * 2.4) * 0.015;
+    frame = IMG.idle[Math.floor(t / 0.2) % IMG.idle.length];
   }
   if (el.dataset.frame !== frame) { el.src = frame; el.dataset.frame = frame; }
   el.style.transform = `translateY(${y.toFixed(1)}px) scale(${(right ? -sx : sx).toFixed(3)}, ${sy.toFixed(3)})`;
@@ -647,27 +621,26 @@ function benchLoop(now) {
   requestAnimationFrame(benchLoop);
   if ($('#bench').hidden) return;
   const el = $('#benchYoi'), moving = now < benchMoveUntil;
-  poseSprite(el, (now - benchT0) / 1000, moving ? 0.2 : 0, false);
+  poseSprite(el, (now - benchT0) / 1000, moving ? 0.14 : 0, false);
 }
 requestAnimationFrame(benchLoop);
 let mapId = 'residential', px = 200, facing = -1, tutorialMode = false, cutscene = false, busy = false, near = null, last = 0, animT = 0, stepT = 0;
 const keys = new Set(), world = $('#world'), far = $('#far');
-const tutorialList = [{ id: 'CAN', x: 700, name: '空き缶' }, { id: 'BIN', x: 1500, name: 'ゴミ箱' }];
+const tutorialList = [{ id: 'CAN', x: Math.round(424 * K), h: 30, name: '空き缶' }, { id: 'BIN', x: Math.round(682 * K), h: Math.round((276 - 212) * K), name: 'ゴミ箱' }];
 const list = () => (tutorialMode ? tutorialList : EVENTS[mapId]);
 function objHtml(e) {
-  const [w, h, inner] = ART[e.id];
-  const state = e.id === 'C06' && f.netFixed ? ' fixed' : '';
   const noscrap = e.id === 'BIN' || (e.id === 'C06' && f.net === 1) || (e.id === 'C17' && f.readPoster);
-  return `<div class="obj${f.done.has(e.id) ? ' done' : ''}${state}${noscrap ? ' noscrap' : ''}" data-id="${e.id}" style="left:${e.x}px"><i class="scrap"></i><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg></div>`;
+  const can = e.id === 'CAN' ? `<img class="canbody" src="${ART.CAN}" alt="">` : '';
+  return `<div class="obj${f.done.has(e.id) ? ' done' : ''}${noscrap ? ' noscrap' : ''}" data-id="${e.id}" style="left:${e.x}px;height:${e.h}px"><i class="scrap"></i>${can}</div>`;
 }
 function signHtml(x, text, right) {
   return `<div class="exit" style="left:${x}px"><svg width="150" height="150" viewBox="0 0 150 150" style="overflow:visible"><path d="M75 150V40" stroke="#2a3ad8" stroke-width="8"/><path d="${right ? 'M10 10h104l26 24-26 24H10z' : 'M140 10H36L10 34l26 24h104z'}" fill="#f4efe6"/><text x="75" y="42" font-size="22" font-weight="700" text-anchor="middle" fill="#1d1b33">${text}</text></svg></div>`;
 }
 function buildMap() {
-  const m = MAPS[mapId], bg = BG[mapId](m.width);
+  const m = MAPS[mapId];
   far.style.width = world.style.width = m.width + 'px';
-  far.innerHTML = `<svg width="${m.width}" height="720" viewBox="0 0 ${m.width} 720">${bg.far}</svg>`;
-  let html = (bg.tiles || '') + `<svg class="bg" width="${m.width}" height="720" viewBox="0 0 ${m.width} 720">${bg.near}</svg>`;
+  far.innerHTML = '';
+  let html = `<div class="floor" style="width:${m.width}px"></div>` + m.panels.map((p, i) => `<img class="panel" src="${p.src}" alt="" style="left:${i * PW}px;top:${Math.round(FLOOR - p.ground * K)}px;width:${PW}px;height:720px">`).join('');
   if (mapId === 'school' && !tutorialMode) for (const x of SHADOWS) html += `<svg class="shadow-kid" style="left:${x}px;animation-delay:-${x % 7 / 3}s" viewBox="0 0 70 190"><path d="M10 190V90q0-34 25-34t25 34v100z" fill="#000"/><circle cx="35" cy="30" r="24" fill="#000"/></svg>`;
   html += list().map(objHtml).join('');
   if (!tutorialMode) {
@@ -678,9 +651,10 @@ function buildMap() {
   world.innerHTML = html;
   $('#place').innerHTML = (tutorialMode ? '住宅街' : m.name) + (tutorialMode ? '<small>少女ならどうする？</small>' : '');
   game.dataset.map = mapId;
-  $('#map').className = 'screen ' + (mapId === 'school' && !tutorialMode ? '' : 'sky');
-  $('#map').style.background = mapId === 'school' && !tutorialMode ? '#2b2548' : '';
+  $('#map').className = 'screen ' + (mapId === 'school' ? '' : 'sky');
+  $('#map').style.background = mapId === 'school' ? '#1a1650' : '';
   updateHud();
+  bgm('street');
 }
 function updateHud() {
   $('#count').textContent = tutorialMode ? '' : `紙片 ${f.explore} / ${MAX_EXPLORE}`;
@@ -713,7 +687,7 @@ function loop(t) {
     if (dir && !wasMoving) animT = 0; // 歩き出しは1歩目から
     wasMoving = !!dir;
     player.style.left = px + 'px';
-    poseSprite(player, animT, dir ? (running ? 0.13 : 0.2) : 0, dir > 0);
+    poseSprite(player, animT, dir ? (running ? 0.09 : 0.14) : 0, dir > 0);
     if (dir) { stepT += dt; if (stepT > (running ? 0.2 : 0.32)) { stepT = 0; se('step', 0.3); } } else stepT = 0.2;
   }
   const vw = innerWidth, cam = Math.max(0, Math.min(px * s - vw / 2, m.width * s - vw));
@@ -732,7 +706,7 @@ function loop(t) {
   const uneasy = mapId === 'school' && !tutorialMode && SHADOWS.some((x) => Math.abs(x - px) < 110);
   $('#map').classList.toggle('uneasy', uneasy); setMurmur(uneasy ? 0.16 : 0);
   // 張り紙を読んだ後、廊下を走ったか歩いたか
-  if (f.posterWatch && !busy && Math.abs(px - 980) > 260) { f.posterWatch = false; finishPiece('C17', f.ran ? ['反抗的', 'lamp'] : ['素直', 'day']); }
+  if (f.posterWatch && !busy && Math.abs(px - EVENTS.school[1].x) > 260) { f.posterWatch = false; finishPiece('C17', f.ran ? ['反抗的', 'lamp'] : ['素直', 'day']); }
   if (f.posterWatch && running) f.ran = true;
   const touch = game.dataset.input === 'touch', hint = $('#hint');
   let text = '';
@@ -745,7 +719,7 @@ function loop(t) {
   if (hint.innerHTML !== text) hint.innerHTML = text;
   hint.hidden = !text || cutscene;
   $('#ta').hidden = !near || busy; $('#ta').textContent = near && near.exit ? '行く' : '調べる';
-  $('#guide').hidden = !(tutorialMode && f.carry && !busy && Math.abs(px - 1500) > 300);
+  $('#guide').hidden = !(tutorialMode && f.carry && !busy && Math.abs(px - tutorialList[1].x) > 300);
 }
 requestAnimationFrame(loop);
 // 近くに何もない時、次に調べられる物か、まだ調べていない場所への看板の方向を出す。
@@ -765,7 +739,7 @@ function compass() {
 function enterMap(id, fromRight) {
   mapId = id; px = fromRight ? MAPS[id].width - 220 : 220; facing = fromRight ? -1 : 1;
   if (id === 'residential' && f.net === 1) { f.net = 2; f.netFixed = false; } // 戻ってくると、ネットがまためくれている
-  buildMap(); show('map'); setTop({ help: !tutorialMode });
+  buildMap(); show('map'); setTop({ help: !tutorialMode, save: !tutorialMode });
 }
 function act() {
   if (busy || cutscene || !near || $('#map').hidden) return;
@@ -860,7 +834,7 @@ async function tutorialAct(e) {
       busy = true; world.querySelector('[data-id="CAN"] .canbody').classList.add('kicked'); se('step', 0.8); await wait(900); if (my !== scene) return;
       return tutorialPiece(['天邪鬼', 'night']);
     }
-    f.carry = true; world.querySelector('[data-id="CAN"]').hidden = true; return;
+    f.carry = true; world.querySelector('[data-id="CAN"]').classList.add('carry'); return;
   }
   busy = true; toast('空き缶をゴミ箱に捨てた。'); await wait(1200); if (my === scene) tutorialPiece(['綺麗好き', 'day']);
 }
@@ -873,6 +847,7 @@ async function tutorialPiece([name, attr]) {
   if (!await lines(my, [['girl', 'おかえり'], ['girl', 'なにか見つけたみたいだね'], ['yoi', `（${name}の破片を渡す）`], ['girl', 'へぇ、これが君からみた私なんだ'], ['girl', 'でも、きっと私ってこれだけじゃないよね'], ['girl', 'お願いがあるんだけど聞いてくれる？'], ['girl', 'もっと街の中を見て、私の性格を教えてほしいんだ'], ['girl', '私じゃ私が何者なのか、全くわからないからさ'], ['girl', 'おねがいね']])) return;
   enterMap('residential');
   showHowto();
+  bgm('street');
 }
 function showHowto() {
   busy = true; keys.clear();
@@ -884,7 +859,8 @@ $('#howtoGo').onclick = () => { $('#howto').hidden = true; busy = false; se('sel
 // コラージュとエンド判定（企画書 2-4、2-5）
 // ===================================================================================================
 async function collageTalk() {
-  const my = ++scene; busy = false; setMurmur(0); benchReset(true); show('bench'); setTop({}); benchWalkTo(1010);
+  const my = ++scene; busy = false; setMurmur(0); benchReset(true); show('bench'); setTop({}); benchWalkTo(1010); bgm('main');
+  writeSave('auto'); // コラージュの直前に自動セーブ（企画書 2-6。並べ替えを試せる）
   if (!await lines(my, [['girl', 'おかえり'], ['girl', 'もう日も昇ってきたし、そろそろ帰らないと'], ['girl', '私の性格いいのが見つかった？']])) return;
   collage();
 }
@@ -894,9 +870,10 @@ function collage() {
   // 背面の文は配置の軽いヒント（企画書 2-4）。文面は仮。
   // 説明は紙片より上に、読める色で出す（11/25 山口さん「紙片の下なのと、文字が背景に埋もれて見えづらい」）
   $('#collageHint').textContent = '集めた9枚を並べて、少女に渡します。\n真ん中のマスに置いた紙片ほど、結末に強く効きます。\nオレンジの紙片は外へ向かう心、青は内にこもる心、白はどちらでもない。赤い縁の紙片を真ん中に置くと、結末が変わります。';
+  bgm('main');
   renderCollage();
 }
-function pieceHtml(i, where) { const p = f.hand[i], r = (p.name.charCodeAt(0) * 7 + i * 3) % 9 - 4; return `<button class="piece a-${p.attr}${picked === i ? ' picked' : ''}" data-${where}="${i}" style="--r:${r}deg">${p.name}</button>`; }
+function pieceHtml(i, where) { const p = f.hand[i], r = (p.name.charCodeAt(0) * 7 + i * 3) % 9 - 4; return `<button class="piece a-${p.attr}${picked === i ? ' picked' : ''}" data-${where}="${i}" style="--r:${r}deg" aria-label="${p.name}"><img src="${PIECE[p.name].img}" alt=""><span class="pn">${p.name}</span></button>`; }
 function renderCollage() {
   const placed = new Set(f.slot.filter((s) => s !== null));
   $('#grid').innerHTML = f.slot.map((s, i) => `<div class="slot${i === 4 ? ' center' : ''}${picked !== null && s === null ? ' ok' : ''}" data-slot="${i}">${s !== null ? pieceHtml(s, 'placed') : ''}</div>`).join('');
@@ -963,8 +940,7 @@ function ending(id, score) {
   // 特殊紙片を中央以外に置いた時の一言（企画書 2-4 の例）
   if (id === 'E01' && f.hand.some((p) => p.name === '図書館')) texts.push('「図書館、行ってみようかな」');
   show('end'); setTop({}); se('move', 0.4);
-  const extra = id === 'E02' ? `<img src="${IMG.idle[0]}" alt="" style="left:50%;bottom:6%;height:42%;transform:translateX(10%)">` : id === 'E04' ? `<img src="${IMG.idle[1]}" alt="" style="left:6%;bottom:4%;height:30%;opacity:.85">` : '';
-  $('#end').innerHTML = `<div class="cg"><svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">${END_CG[id]}</svg>${extra}</div>
+  $('#end').innerHTML = `<div class="cg"><img src="${END_IMG[id]}" alt=""></div>
     <div class="text"><div class="no">END ${id.slice(2)}</div><h2>${end.name}</h2><p class="line"></p><p class="tapnext">クリック / タップで次へ</p>
     <div class="after" hidden><button class="menu" id="again">並べ直す</button><button class="menu" id="back">タイトルへ</button><small>見たエンド ${seen.length} / 6　·　確認用：コラージュの点数 ${score > 0 ? '+' : ''}${score}</small></div></div>`;
   game.dataset.end = id;
@@ -983,19 +959,83 @@ function ending(id, score) {
 }
 let endAdvance = null;
 
-// エンド一覧・紙片一覧（未到達は「？？？」。企画書 2-6）
+// エンド一覧（絵を押すと大きく見られる）・紙片一覧（絵と説明）。未到達は「？？？」（企画書 2-6）
+function openPanel(title, body) { $('#bookTitle').textContent = title; $('#bookBody').innerHTML = body; $('#book').hidden = false; $('#closeBook').focus(); }
+function allPieces() { return [...EXTRA_PIECES, ...Object.values(EVENTS).flat().flatMap((e) => (e.opts || []).map((o) => [o[1], o[2]]))]; }
 function openBook(kind) {
-  const seen = store(kind === 'ends' ? 'yoiyami-ends' : 'yoiyami-pieces');
-  $('#bookTitle').textContent = kind === 'ends' ? `エンド一覧　${seen.length} / 6` : '紙片一覧';
-  if (kind === 'ends') $('#bookList').innerHTML = Object.entries(ENDS).map(([id, e]) => `<li class="${seen.includes(id) ? 'got' : ''}">${seen.includes(id) ? e.name : '？？？'}</li>`).join('');
-  else {
-    const all = [...EXTRA_PIECES, ...Object.values(EVENTS).flat().flatMap((e) => (e.opts || []).map((o) => [o[1], o[2]]))];
-    $('#bookTitle').textContent = `紙片一覧　${all.filter(([n]) => seen.includes(n)).length} / ${all.length}`;
-    $('#bookList').innerHTML = all.map(([n, a]) => `<li class="${seen.includes(n) ? 'got a-' + a : ''}">${seen.includes(n) ? n : '？？？'}</li>`).join('');
+  if (kind === 'ends') {
+    const seen = store('yoiyami-ends');
+    openPanel(`エンド一覧　${seen.length} / 6`, `<ul class="ends">${Object.entries(ENDS).map(([id, e]) => `<li class="${seen.includes(id) ? 'got' : ''}"><button data-cg="${seen.includes(id) ? id : ''}"><img src="${END_IMG[id]}" alt="">${seen.includes(id) ? e.name : '？？？'}</button></li>`).join('')}</ul>`);
+  } else {
+    const seen = store('yoiyami-pieces'), all = allPieces();
+    openPanel(`紙片一覧　${all.filter(([n]) => seen.includes(n)).length} / ${all.length}`, `<ul class="cards">${all.map(([n]) => `<li class="${seen.includes(n) ? 'got' : ''}"><img src="${PIECE[n].img}" alt=""><b>${seen.includes(n) ? n : '？？？'}</b><small>${seen.includes(n) ? PIECE[n].desc : ''}</small></li>`).join('')}</ul>`);
   }
-  $('#book').hidden = false;
 }
-$('#openEnds').onclick = () => openBook('ends'); $('#openPieces').onclick = () => openBook('pieces'); $('#closeBook').onclick = () => { $('#book').hidden = true; };
+$('#bookBody').addEventListener('click', (e) => {
+  const cg = e.target.closest('[data-cg]')?.dataset.cg;
+  if (cg) { $('#cgView img').src = END_IMG[cg]; $('#cgView p').textContent = `END ${cg.slice(2)}　${ENDS[cg].name}（押すと閉じる）`; $('#cgView').hidden = false; }
+  const slot = e.target.closest('[data-slot-save], [data-slot-load]');
+  if (slot?.dataset.slotSave) { writeSave(slot.dataset.slotSave); openSlots('save'); toast('セーブしました。'); }
+  if (slot?.dataset.slotLoad) { $('#book').hidden = true; loadSave(slot.dataset.slotLoad); }
+});
+$('#cgView').onclick = () => { $('#cgView').hidden = true; };
+$('#openEnds').onclick = () => openBook('ends'); $('#openPieces').onclick = () => openBook('pieces');
+$('#closeBook').onclick = () => { $('#book').hidden = true; if (bookWasBusy !== null) { busy = bookWasBusy; bookWasBusy = null; } };
+let bookWasBusy = null;
+function pauseFor(fn) { if (!$('#map').hidden && bookWasBusy === null) { bookWasBusy = busy; busy = true; keys.clear(); } fn(); }
+
+// 設定（音量）
+function openSettings() {
+  openPanel('設定', `<label class="vol">BGM <input type="range" min="0" max="100" step="5" id="volBgm" value="${Math.round(settings.bgm * 100)}"></label><label class="vol">効果音 <input type="range" min="0" max="100" step="5" id="volSe" value="${Math.round(settings.se * 100)}"></label><p class="note">音をまとめて切る時は、右上の ☰ の「音」を押す。</p>`);
+  $('#volBgm').oninput = (e) => { settings.bgm = e.target.value / 100; saveSettings(); bgm(bgmName); };
+  $('#volSe').oninput = (e) => { settings.se = e.target.value / 100; saveSettings(); };
+  $('#volSe').onchange = () => se('select');
+}
+$('#openSettings').onclick = openSettings;
+$('#menuSettings').onclick = () => { closeMenu(); pauseFor(openSettings); };
+
+// 会話ログ（会話はチャットのように流れて消えるので、読み返せるようにする。企画書 2-6）
+$('#openLog').onclick = () => { closeMenu(); pauseFor(() => openPanel('会話ログ', `<div class="backlog">${backlog.length ? backlog.map(([w, t]) => `<div class="msg ${w}">${t}</div>`).join('') : '<p class="note">まだ会話がありません。</p>'}</div>`)); const b = $('#book .inner'); b.scrollTop = b.scrollHeight; };
+
+// スタッフ（企画書 1-9 の担当と、12/6 時点の分担）
+$('#openStaff').onclick = () => openPanel('スタッフ', `<dl class="staff">
+  <dt>ディレクター・企画</dt><dd>鈴木惺士、尾上美空</dd>
+  <dt>シナリオ</dt><dd>尾上美空</dd>
+  <dt>プロジェクトマネージャー</dt><dd>山口莉穂</dd>
+  <dt>グラフィック</dt><dd>山口莉穂（紙片）、尾上美空（よいやみ・背景の元絵）、鈴木惺士（背景）</dd>
+  <dt>プログラム</dt><dd>郷瑛太</dd>
+  <dt>サウンド</dt><dd>長迫和貴（BGM）、中尾葵</dd>
+</dl><p class="note">背景の一部（住宅街と公園の続き）、ベンチの絵、コラージュの背景、エンドの絵、紙片のアイコンの一部は、チームの絵に合わせて生成AI（OpenAI の画像生成）で作りました。効果音はコンポーザーの提供です。</p>`);
+
+// セーブ・ロード（スロット3つと自動セーブ。企画書 2-6）
+const SLOTS = ['auto', '1', '2', '3'];
+function readSave(k) { try { return JSON.parse(localStorage.getItem('yoiyami-save-' + k) || 'null'); } catch { return null; } }
+function writeSave(k) {
+  const data = { v: 1, time: Date.now(), phase: game.dataset.screen === 'map' ? 'map' : 'collage', mapId, px: Math.round(px), f: { ...f, done: [...f.done], slot: Array(9).fill(null) } };
+  try { localStorage.setItem('yoiyami-save-' + k, JSON.stringify(data)); } catch { toast('この環境ではセーブできません。'); }
+}
+function saveLabel(k) {
+  const d = readSave(k), name = k === 'auto' ? '自動セーブ（コラージュの前）' : 'スロット ' + k;
+  if (!d) return [name, 'なし'];
+  const t = new Date(d.time), z = (n) => String(n).padStart(2, '0');
+  return [name, `${d.phase === 'collage' ? 'コラージュの前' : MAPS[d.mapId].name}・紙片 ${d.f.explore} / ${MAX_EXPLORE}・${t.getMonth() + 1}/${t.getDate()} ${z(t.getHours())}:${z(t.getMinutes())}`];
+}
+function openSlots(mode) {
+  const keysList = mode === 'save' ? SLOTS.slice(1) : SLOTS;
+  openPanel(mode === 'save' ? 'セーブ' : 'つづきから', `<div class="slots">${keysList.map((k) => { const [n, d] = saveLabel(k); return `<button data-slot-${mode}="${k}" ${mode === 'load' && !readSave(k) ? 'disabled' : ''}><span>${n}</span><small>${d}</small></button>`; }).join('')}</div>${mode === 'save' ? '<p class="note">探索中はいつでもセーブできる。</p>' : ''}`);
+}
+function loadSave(k) {
+  const d = readSave(k); if (!d) return;
+  scene++; reset(); Object.assign(f, d.f, { done: new Set(d.f.done), slot: Array(9).fill(null), posterWatch: false, carry: false });
+  busy = false; cutscene = false; tutorialMode = false; introRunning = false; bookWasBusy = null; mapAdvance = null;
+  $('#ask').hidden = true; $('#howto').hidden = true; $('#titleUI').hidden = true; $('.voices')?.remove();
+  if (d.phase === 'collage' || f.explore >= MAX_EXPLORE) return collage();
+  enterMap(d.mapId); px = d.px;
+}
+$('#continue').onclick = () => { se('select'); openSlots('load'); };
+$('#load').onclick = () => { closeMenu(); pauseFor(() => openSlots('load')); };
+$('#save').onclick = () => { closeMenu(); pauseFor(() => openSlots('save')); };
+
 $('#start').onclick = () => { se('select'); intro(); };
 $('#skip').onclick = () => {
   se('select');
@@ -1081,6 +1121,8 @@ setInput(matchMedia('(pointer: coarse)').matches);
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') setInput(true); }, true);
 addEventListener('keydown', (e) => {
   if (!$('#report').hidden) { if (e.key === 'Escape') closeReport(); return; }
+  if (!$('#cgView').hidden) { if (e.key === 'Escape' || e.code === 'Enter') $('#cgView').click(); return; }
+  if (!$('#book').hidden) { if (e.key === 'Escape') $('#closeBook').click(); return; }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.add('l'); setInput(false); }
   if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.add('r'); setInput(false); }
   if (e.key === 'Shift') keys.add('run');
