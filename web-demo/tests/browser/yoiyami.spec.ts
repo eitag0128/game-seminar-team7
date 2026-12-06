@@ -268,11 +268,11 @@ test.describe('phone landscape', () => {
     await page.getByRole('button', { name: 'はじめから' }).tap();
     await page.getByRole('button', { name: '会話を飛ばす' }).tap();
     await expect(game(page)).toHaveAttribute('data-input', 'touch');
-    // スティック: 左下の広い所を触って、右へずらした量だけ倒す
+    // スティック: 画面を触って、右へずらした量だけ倒す。fx, fy は触る場所（画面の幅・高さの割合）
     const stick = page.locator('#stick');
     const speed = async () => Number(await game(page).getAttribute('data-speed'));
-    const tilt = async (dx: number, until: () => Promise<boolean>) => {
-      const z = (await stick.boundingBox())!, x = z.x + z.width * 0.4, y = z.y + z.height * 0.6;
+    const tilt = async (dx: number, until: () => Promise<boolean>, fx = 0.4, fy = 0.6) => {
+      const z = (await stick.boundingBox())!, x = z.x + z.width * fx, y = z.y + z.height * fy;
       const init = { pointerId: 5, pointerType: 'touch', isPrimary: true, bubbles: true };
       await stick.dispatchEvent('pointerdown', { ...init, clientX: x, clientY: y });
       await stick.dispatchEvent('pointermove', { ...init, clientX: x + dx, clientY: y + 6 });
@@ -286,6 +286,13 @@ test.describe('phone landscape', () => {
     expect(slow).toBeGreaterThan(0);
     expect(slow).toBeLessThan(250);
     await expect.poll(speed).toBe(0); // 指を離すと止まる
+    // 右上の方を触っても、そこにスティックが出て歩ける
+    const here = await px(page);
+    await tilt(30, async () => {
+      const b = (await page.locator('#stick .base').boundingBox())!;
+      return b.x > 844 * 0.6 && b.y < 390 * 0.5 && (await px(page)) > here + 20;
+    }, 0.8, 0.3);
+    await expect(page.locator('#stick .base')).toHaveCSS('opacity', '0'); // 一度使った後は、指を離すと消える
     await tilt(70, async () => (await speed()) === 520 && (await px(page)) >= can - 30); // 端まで倒すと走る
     await expect(stick).not.toHaveClass(/run/);
     await page.getByRole('button', { name: '調べる' }).tap();

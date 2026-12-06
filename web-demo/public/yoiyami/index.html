@@ -138,8 +138,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #ask .num { background: none; border: 0; box-shadow: none; color: var(--ink); padding: 0; font-family: var(--pixel); font-size: 24px; }
 .touch { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 50%; border: 2px solid #ffffff66; background: #0a0f6e99; font-size: 24px; touch-action: none; }
 .touch.act { left: auto; right: calc(14px + env(safe-area-inset-right)); width: auto; padding: 0 22px; border-radius: 32px; font-size: 24px; background: var(--black); border-color: var(--red); color: var(--red); }
-/* スマホのスティック。画面の左下の広い所のどこを触っても、触った所にスティックが出る */
-#stick { position: absolute; left: 0; bottom: 0; width: 50%; height: 64%; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* スマホのスティック。画面のどこを触っても、触った所にスティックが出る。
+   触る前の一度だけ、左下に薄く出して場所を知らせる。一度使った後は、指を離すと消える */
+#stick { position: absolute; inset: 0; z-index: 1; touch-action: none; -webkit-user-select: none; user-select: none; }
 #game:not([data-input="touch"]) #stick { display: none; }
 #stick .base { position: absolute; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: #0a0f6e8c; border: 2px solid #ffffff4d; box-shadow: 0 10px 22px -12px #000c; opacity: 0.55; transition: opacity 0.2s, border-color 0.15s; }
 #stick .base::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; border: 1px dashed #ffffff2e; }
@@ -149,6 +150,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #game[data-input="touch"] #hint { max-width: calc(100vw - 340px); }
 @media (max-aspect-ratio: 1/1) { #game[data-input="touch"] #hint { top: 92px; bottom: auto; max-width: 94vw; } }
 #stick.on .base { opacity: 1; border-color: #ffffff80; }
+#stick.used:not(.on) .base { opacity: 0; transition: opacity 0.25s; }
+#hud, #bagList, .touch.act { z-index: 2; }
 #stick.run .base { border-color: var(--gold); }
 #stick.run .knob { background: var(--gold); box-shadow: inset -5px -5px 0 #c9a54a, 0 6px 12px -4px #000a; }
 #toast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); padding: 12px 24px 12px 50px; background: var(--paper); color: var(--paper-ink); font-size: 24px; font-weight: 700; white-space: nowrap; clip-path: polygon(0 12%, 30% 0, 100% 8%, 97% 92%, 62% 100%, 2% 90%); animation: toast 2.4s ease-out forwards; pointer-events: none; z-index: 8; }
@@ -346,7 +349,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
         <li>9枚集まると少女のところへ戻り、紙片を並べてコラージュを作る。</li>
       </ol>
       <p class="keys for-keys"><kbd>←</kbd><kbd>→</kbd> 歩く　<kbd>Shift</kbd> を押しながら走る　<kbd>Enter</kbd> 調べる・次へ　<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 選択肢を選ぶ</p>
-      <p class="keys for-touch">左下のスティックを倒した方へ歩く。大きく倒すほど速く、端まで倒すと走る　「調べる」で調べる</p>
+      <p class="keys for-touch">画面のどこでも、触るとそこにスティックが出る。指を左右にずらした方へ歩き、大きくずらすほど速く、いっぱいまでずらすと走る　「調べる」で調べる</p>
       <div class="go"><button class="choice" id="howtoGo">探索をはじめる</button></div>
     </div></div>
   </section>
@@ -405,7 +408,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 // v1.0.1 2026-12-07: ベンチの絵の差し替えに合わせて、よいやみ・吹き出し・選択肢の位置を直す
 // v1.1 2026-12-07: BGM が場面が変わるたびに頭から鳴り直すのを直す（止めた所から続け、切り替えは音を重ねる）。
 //                  文字を PixelMplus（ドット）と Noto Serif JP（会話）にし、吹き出し・選択肢・紙の札・一覧・エンドの見た目を整える
-// v1.2 2026-12-07: スマホの ◀ ▶ と「走る」をスティックにする。倒した量で歩く速さが変わり、端まで倒すと走る
+// v1.2 2026-12-07: スマホの ◀ ▶ と「走る」をスティックにする。画面のどこを触ってもそこに出る。倒した量で歩く速さが変わり、端まで倒すと走る
 const VERSION = { name: 'v1.2', date: '2026-12-07' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
@@ -803,8 +806,8 @@ function loop(t) {
   let text = '';
   if (!busy && !cutscene) {
     if (near) text = `<b>${near.name}</b>${touch ? '' : '<kbd>Enter</kbd>'}`;
-    else if (tutorialMode) text = f.carry ? 'ゴミ箱まで運ぶ' : (touch ? '左下のスティックで歩いて、空き缶のところへ' : '← → で歩いて、空き缶のところへ');
-    else if (f.posterWatch) text = touch ? 'このまま廊下を進む（スティックを端まで倒すと走る）' : 'このまま廊下を進む（Shift を押しながらで走る）';
+    else if (tutorialMode) text = f.carry ? 'ゴミ箱まで運ぶ' : (touch ? '画面を触って指を右へずらすと歩く。空き缶のところへ' : '← → で歩いて、空き缶のところへ');
+    else if (f.posterWatch) text = touch ? 'このまま廊下を進む（指をいっぱいまでずらすと走る）' : 'このまま廊下を進む（Shift を押しながらで走る）';
     else text = compass();
   }
   if (hint.innerHTML !== text) hint.innerHTML = text;
@@ -1233,7 +1236,7 @@ addEventListener('keyup', (e) => {
   if (e.key === 'Shift') keys.delete('run');
 });
 addEventListener('blur', () => keys.clear());
-// スマホのスティック。触った所が中心になり、左右に倒した量で歩く速さが変わる。
+// スマホのスティック。画面のどこを触っても、触った所が中心になり、左右に倒した量で歩く速さが変わる。
 // 少し倒すとゆっくり、大きく倒すほど速く、端（STICK.run より外）まで倒すと走る。上下の動きは使わない。
 const STICK = { r: 48, dead: 0.18, run: 0.8 };
 const stick = $('#stick'), stickBase = $('#stick .base'), stickKnob = $('#stick .knob');
@@ -1253,7 +1256,7 @@ stick.addEventListener('pointerdown', (e) => {
   const cx = Math.max(h + 6, Math.min(z.width - h - 6, e.clientX - z.left)), cy = Math.max(h + 6, Math.min(z.height - h - 6, e.clientY - z.top));
   stickO = { x: z.left + cx, y: z.top + cy };
   Object.assign(stickBase.style, { left: cx - h + 'px', top: cy - h + 'px', bottom: 'auto' });
-  stick.classList.add('on'); stickSet(e.clientX - stickO.x, e.clientY - stickO.y);
+  stick.classList.add('on', 'used'); stickSet(e.clientX - stickO.x, e.clientY - stickO.y);
 });
 stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) stickSet(e.clientX - stickO.x, e.clientY - stickO.y); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(t, (e) => { if (e.pointerId === stickId) stickEnd(); });
