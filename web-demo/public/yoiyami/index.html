@@ -37,8 +37,10 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .benchbg { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; image-rendering: pixelated; pointer-events: none; transition: opacity 2.5s; }
 .benchbg.dawnimg { opacity: 0; }
 #bench.dawn .benchbg.dawnimg { opacity: 1; }
-#benchYoi { bottom: 196px; left: 1500px; transition: left 1.6s linear; }
-#log { position: absolute; left: 50%; bottom: calc(430px * var(--s)); width: min(540px, 92vw); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* よいやみは歩道（bottom 121）を歩いてきて、ベンチの空いている右側（x 715、座面 bottom 187）に跳び乗る */
+#benchYoi { bottom: 121px; left: 1500px; transition: left 1.6s linear; }
+/* 吹き出しは二人の頭のすぐ上。少女（左）の言葉は左、よいやみ（右）の言葉は右に寄せる */
+#log { position: absolute; left: 50%; bottom: calc(370px * var(--s)); width: min(420px, 92vw); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .msg { max-width: 84%; padding: 9px 15px; border-radius: 16px; font-size: clamp(14px, 2.2vmin + 6px, 17px); line-height: 1.6; animation: up 0.35s ease-out; transition: opacity 0.5s; box-shadow: 0 2px 0 #0a0f6e55; }
 .msg.girl { align-self: flex-start; background: var(--paper); color: #1d1b33; border-bottom-left-radius: 3px; }
 .msg.yoi { align-self: flex-end; background: var(--black); border-bottom-right-radius: 3px; }
@@ -46,7 +48,8 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .msg.old { opacity: 0.4; }
 .msg.older { opacity: 0.15; }
 @keyframes up { from { opacity: 0; transform: translateY(12px); } }
-#choices { position: absolute; left: 50%; bottom: calc(60px * var(--s) + 26px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; width: min(680px, 94vw); }
+/* 選択肢は人物にかからないよう、絵の下の道路の所に出す */
+#choices { position: absolute; left: 50%; bottom: calc(22px * var(--s) + 8px); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 12px; width: min(680px, 94vw); }
 .choice { background: var(--black); border: 0; border-radius: 16px 16px 3px 16px; color: var(--red); padding: 10px 18px; font-size: clamp(14px, 2.2vmin + 6px, 17px); box-shadow: 0 2px 0 #0a0f6e88; }
 .choice:hover { background: #2a2a31; }
 #tap { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; font-size: 12px; color: var(--dim); pointer-events: none; }
@@ -348,7 +351,7 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 // v0.4.1 2026-11-30: タイトルの英字と宣伝文句を消す。物の説明・エンド・コラージュの説明の、読点で溜める言い方や飾った文を普通の文にする
 // v1.0 2026-12-06: 背景を尾上さんの絵（生成AI）に、よいやみを尾上さんの絵に、紙片を山口さんの絵と形にした。足りない絵は生成AIで作った。
 //                  BGM（長迫さん）、つづきから（セーブ3つと自動セーブ）、設定、会話ログ、エンドの絵の一覧、紙片の説明、スタッフを足した
-const VERSION = { name: 'v1.0', date: '2026-12-06' };
+const VERSION = { name: 'v1.0.1', date: '2026-12-07' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
 // ===================================================================================================
@@ -559,7 +562,7 @@ function benchReset(dawn = false) { log.innerHTML = ''; choices.innerHTML = ''; 
 
 function title() {
   scene++; reset(); benchReset(); setMurmur(0);
-  $('#titleUI').hidden = false; $('#benchYoi').style.transition = 'none'; $('#benchYoi').style.left = '1500px'; void $('#benchYoi').offsetWidth; $('#benchYoi').style.transition = '';
+  $('#titleUI').hidden = false; benchPlace(1500, BENCH.ground);
   show('bench'); game.dataset.screen = 'title'; setTop({ title: false }); bgm('main');
   $('#continue').disabled = !SLOTS.some((k) => readSave(k));
 }
@@ -567,8 +570,7 @@ function title() {
 async function intro() {
   introRunning = true;
   const my = ++scene; reset(); benchReset(); show('bench'); setTop({ skip: true }); bgm('main'); backlog.length = 0;
-  const yoi = $('#benchYoi'); yoi.style.transition = 'none'; yoi.style.left = '1500px'; void yoi.offsetWidth; yoi.style.transition = ''; await wait(500); if (my !== scene) return;
-  benchWalkTo(1010); await wait(1700);
+  await benchArrive(my); if (my !== scene) return;
   if (!await lines(my, [['girl', 'こんばんは'], ['yoi', '何しているの'], ['girl', 'ここで街の様子を見ているの'], ['girl', '夜の街って落ち着いた感じがするでしょう。でも実は結構いろんなことが起こるんだよ'], ['girl', '例えば＿＿＿']])) return;
   await canCut(my); if (my !== scene) return;
   if (!await lines(my, [['girl', 'ほら誰かが捨てた空き缶'], ['girl', 'ああいうのを眺めるんだ'], ['yoi', '捨てないの？'], ['girl', '捨てる？私が？'], ['girl', '考えたこともなかった'], ['girl', '君にとって私は街中でゴミ拾いするような女の子なの？']])) return;
@@ -611,6 +613,17 @@ function poseSprite(el, t, step, right) {
 }
 // ベンチのよいやみ: left を変えると、移動の間は歩き、着いたら待機に戻る。
 let benchMoveUntil = 0, benchT0 = performance.now();
+const BENCH = { seat: 715, seatBottom: 187, edge: 850, ground: 121 };
+function benchPlace(x, bottom) { const el = $('#benchYoi'); el.style.transition = 'none'; el.style.left = x + 'px'; el.style.bottom = bottom + 'px'; void el.offsetWidth; el.style.transition = ''; }
+// 右から歩道を歩いてきて、ベンチの空いている側に跳び乗る（約2.8秒）
+async function benchArrive(my) {
+  benchPlace(1500, BENCH.ground); await wait(500); if (my !== scene) return;
+  benchWalkTo(BENCH.edge); await wait(1650); if (my !== scene) return;
+  const el = $('#benchYoi');
+  el.style.transition = 'left 0.45s ease-out, bottom 0.45s cubic-bezier(0.3, 1.8, 0.6, 1)';
+  el.style.left = BENCH.seat + 'px'; el.style.bottom = BENCH.seatBottom + 'px';
+  await wait(600); el.style.transition = '';
+}
 function benchWalkTo(x) {
   const el = $('#benchYoi');
   if (el.style.left === x + 'px') return;
@@ -843,7 +856,7 @@ async function tutorialPiece([name, attr]) {
   store('yoiyami-pieces', name); se('get', 0.5); flash(); toast(`「${name}」の紙片を手に入れた！`, attr);
   await wait(2500); if (my !== scene) return;
   busy = false; tutorialMode = false; f.carry = false;
-  benchReset(); show('bench'); benchWalkTo(1010);
+  benchReset(); show('bench'); benchArrive(my);
   if (!await lines(my, [['girl', 'おかえり'], ['girl', 'なにか見つけたみたいだね'], ['yoi', `（${name}の破片を渡す）`], ['girl', 'へぇ、これが君からみた私なんだ'], ['girl', 'でも、きっと私ってこれだけじゃないよね'], ['girl', 'お願いがあるんだけど聞いてくれる？'], ['girl', 'もっと街の中を見て、私の性格を教えてほしいんだ'], ['girl', '私じゃ私が何者なのか、全くわからないからさ'], ['girl', 'おねがいね']])) return;
   enterMap('residential');
   showHowto();
@@ -859,7 +872,7 @@ $('#howtoGo').onclick = () => { $('#howto').hidden = true; busy = false; se('sel
 // コラージュとエンド判定（企画書 2-4、2-5）
 // ===================================================================================================
 async function collageTalk() {
-  const my = ++scene; busy = false; setMurmur(0); benchReset(true); show('bench'); setTop({}); benchWalkTo(1010); bgm('main');
+  const my = ++scene; busy = false; setMurmur(0); benchReset(true); show('bench'); setTop({}); benchArrive(my); bgm('main');
   writeSave('auto'); // コラージュの直前に自動セーブ（企画書 2-6。並べ替えを試せる）
   if (!await lines(my, [['girl', 'おかえり'], ['girl', 'もう日も昇ってきたし、そろそろ帰らないと'], ['girl', '私の性格いいのが見つかった？']])) return;
   collage();
@@ -930,7 +943,7 @@ function judge() {
 }
 $('#give').onclick = async () => {
   const my = ++scene, { id, score } = judge();
-  benchReset(true); show('bench'); se('select');
+  benchReset(true); show('bench'); benchPlace(BENCH.seat, BENCH.seatBottom); se('select');
   if (!await lines(my, [['yoi', '（コラージュを渡す）'], ['girl', 'へぇたくさん見つけてきてくれたんだ。'], ['girl', 'こんなにたくさん…………'], ['girl', '…………'], ['girl', 'ありがとう'], ['girl', '君の思う私について、もう少し考えてみるよ。']])) return;
   ending(id, score);
 };
