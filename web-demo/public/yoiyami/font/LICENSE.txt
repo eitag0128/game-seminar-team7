@@ -1,0 +1,11 @@
+よいやみで使う文字（使う文字だけに切り出したもの。作り方は web-demo/scripts/make-yoiyami-fonts.py）
+
+pixel-r.woff, pixel-b.woff
+  PixelMplus12 Regular / Bold（itouhiro）。M+ FONTS を元にしたドットのフォント。Copyright (C) 2013 M+ Font Project
+  M+ FONT LICENSE: These fonts are free software. Unlimited permission is granted to use, copy, and distribute them,
+  with or without modification, either commercially or noncommercially. THESE FONTS ARE PROVIDED "AS IS" WITHOUT WARRANTY.
+
+serif-500.woff, serif-700.woff
+  Noto Serif JP（Google）の太さ 500 と 700。
+  SIL Open Font License, Version 1.1（https://openfontlicense.org/）。
+  © 2017-2023 Adobe (http://www.adobe.com/).
