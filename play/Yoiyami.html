@@ -137,11 +137,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #ask .ball { position: absolute; top: -4px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; box-shadow: inset -4px -4px 0 #c9cbe0; }
 #ask .num { background: none; border: 0; box-shadow: none; color: var(--ink); padding: 0; font-family: var(--pixel); font-size: 24px; }
 .touch { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); width: 64px; height: 64px; border-radius: 50%; border: 2px solid #ffffff66; background: #0a0f6e99; font-size: 24px; touch-action: none; }
-.touch.l { left: calc(14px + env(safe-area-inset-left)); } .touch.r { left: calc(90px + env(safe-area-inset-left)); }
 .touch.act { left: auto; right: calc(14px + env(safe-area-inset-right)); width: auto; padding: 0 22px; border-radius: 32px; font-size: 24px; background: var(--black); border-color: var(--red); color: var(--red); }
-.touch.run { left: auto; right: calc(14px + env(safe-area-inset-right)); bottom: calc(90px + env(safe-area-inset-bottom)); width: auto; padding: 0 18px; border-radius: 32px; font-size: 12px; }
-.touch.held { background: #3549ea; }
-#game:not([data-input="touch"]) .touch.l, #game:not([data-input="touch"]) .touch.r, #game:not([data-input="touch"]) .touch.run { display: none; }
+/* スマホのスティック。画面の左下の広い所のどこを触っても、触った所にスティックが出る */
+#stick { position: absolute; left: 0; bottom: 0; width: 50%; height: 64%; touch-action: none; -webkit-user-select: none; user-select: none; }
+#game:not([data-input="touch"]) #stick { display: none; }
+#stick .base { position: absolute; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 120px; height: 120px; border-radius: 50%; background: #0a0f6e8c; border: 2px solid #ffffff4d; box-shadow: 0 10px 22px -12px #000c; opacity: 0.55; transition: opacity 0.2s, border-color 0.15s; }
+#stick .base::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; border: 1px dashed #ffffff2e; }
+#stick .base::after { content: '◀\00a0\00a0\00a0\00a0\00a0\00a0\00a0▶'; position: absolute; left: 0; right: 0; top: 50%; margin-top: -7px; font-size: 12px; line-height: 14px; text-align: center; color: #ffffff59; }
+#stick .knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: #dfe3ff; box-shadow: inset -5px -5px 0 #9aa3d8, 0 6px 12px -4px #000a; z-index: 1; }
+/* スマホでは、案内の文をスティックに重ねない。横向きは両脇をあけ、縦向きは画面の上に出す */
+#game[data-input="touch"] #hint { max-width: calc(100vw - 340px); }
+@media (max-aspect-ratio: 1/1) { #game[data-input="touch"] #hint { top: 92px; bottom: auto; max-width: 94vw; } }
+#stick.on .base { opacity: 1; border-color: #ffffff80; }
+#stick.run .base { border-color: var(--gold); }
+#stick.run .knob { background: var(--gold); box-shadow: inset -5px -5px 0 #c9a54a, 0 6px 12px -4px #000a; }
 #toast { position: absolute; left: 50%; top: 26%; transform: translateX(-50%); padding: 12px 24px 12px 50px; background: var(--paper); color: var(--paper-ink); font-size: 24px; font-weight: 700; white-space: nowrap; clip-path: polygon(0 12%, 30% 0, 100% 8%, 97% 92%, 62% 100%, 2% 90%); animation: toast 2.4s ease-out forwards; pointer-events: none; z-index: 8; }
 #toast::before { content: ''; position: absolute; left: 16px; top: 50%; width: 18px; height: 22px; margin-top: -11px; background: var(--c, #ffc37a); clip-path: polygon(0 8%, 60% 0, 100% 22%, 92% 100%, 18% 92%); }
 #toast.plain { padding-left: 22px; font-weight: 400; } #toast.plain::before { display: none; }
@@ -324,8 +333,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
     <p id="hint"></p>
     <div id="ask" hidden></div>
     <div id="guide" hidden>ゴミ箱 ▶</div>
-    <button class="touch l" id="tl" aria-label="左へ歩く">◀</button><button class="touch r" id="tr" aria-label="右へ歩く">▶</button>
-    <button class="touch run" id="trun">走る</button><button class="touch act" id="ta" hidden>調べる</button>
+    <div id="stick" aria-hidden="true"><div class="base"><div class="knob"></div></div></div>
+    <button class="touch act" id="ta" hidden>調べる</button>
     <p id="legend"><kbd>← →</kbd>歩く<kbd>Shift</kbd>走る<kbd>Enter</kbd>調べる</p>
     <div id="howto" hidden><div class="card">
       <h2>夜の街の中を探索しよう</h2>
@@ -337,7 +346,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
         <li>9枚集まると少女のところへ戻り、紙片を並べてコラージュを作る。</li>
       </ol>
       <p class="keys for-keys"><kbd>←</kbd><kbd>→</kbd> 歩く　<kbd>Shift</kbd> を押しながら走る　<kbd>Enter</kbd> 調べる・次へ　<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 選択肢を選ぶ</p>
-      <p class="keys for-touch">◀ ▶ を押している間歩く　「走る」を押しながらで速く歩く　「調べる」で調べる</p>
+      <p class="keys for-touch">左下のスティックを倒した方へ歩く。大きく倒すほど速く、端まで倒すと走る　「調べる」で調べる</p>
       <div class="go"><button class="choice" id="howtoGo">探索をはじめる</button></div>
     </div></div>
   </section>
@@ -396,7 +405,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 // v1.0.1 2026-12-07: ベンチの絵の差し替えに合わせて、よいやみ・吹き出し・選択肢の位置を直す
 // v1.1 2026-12-07: BGM が場面が変わるたびに頭から鳴り直すのを直す（止めた所から続け、切り替えは音を重ねる）。
 //                  文字を PixelMplus（ドット）と Noto Serif JP（会話）にし、吹き出し・選択肢・紙の札・一覧・エンドの見た目を整える
-const VERSION = { name: 'v1.1', date: '2026-12-07' };
+// v1.2 2026-12-07: スマホの ◀ ▶ と「走る」をスティックにする。倒した量で歩く速さが変わり、端まで倒すと走る
+const VERSION = { name: 'v1.2', date: '2026-12-07' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
 // ===================================================================================================
@@ -750,19 +760,26 @@ function loop(t) {
   requestAnimationFrame(loop);
   if ($('#map').hidden) return;
   const m = MAPS[mapId], s = scale();
-  const dir = busy || cutscene ? 0 : (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0);
-  const running = dir !== 0 && keys.has('run');
-  if (dir) { px += dir * (running ? 520 : 300) * dt; facing = dir; }
+  const stickOn = !busy && !cutscene && !mapAdvance;
+  if (stick.hidden === stickOn) { if (!stickOn) stickEnd(); stick.hidden = !stickOn; }
+  const keyDir = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), tilt = Math.abs(stickX);
+  let dir = 0, speed = 0;
+  if (busy || cutscene) { /* 止まる */ }
+  else if (keyDir) { dir = keyDir; speed = keys.has('run') ? 520 : 300; }
+  else if (tilt > STICK.dead) { dir = Math.sign(stickX); speed = tilt >= STICK.run ? 520 : 90 + 210 * (tilt - STICK.dead) / (STICK.run - STICK.dead); }
+  const running = speed >= 520;
+  game.dataset.speed = String(Math.round(speed));
+  if (dir) { px += dir * speed * dt; facing = dir; }
   px = Math.max(60, Math.min(m.width - 60, px));
   // よいやみの絵。待機は3枚をゆっくり、歩きは仮の走り2枚（11/13 さりーさん）。走りの絵は左向きなので、右へ進む時は反転する。
   const player = $('#player');
   if (player) {
-    animT += dt;
+    animT += dt * (dir ? speed / 300 : 1); // 足の運びは歩く速さに合わせる
     if (dir && !wasMoving) animT = 0; // 歩き出しは1歩目から
     wasMoving = !!dir;
     player.style.left = px + 'px';
-    poseSprite(player, animT, dir ? (running ? 0.09 : 0.14) : 0, dir > 0);
-    if (dir) { stepT += dt; if (stepT > (running ? 0.2 : 0.32)) { stepT = 0; se('step', 0.3); } } else stepT = 0.2;
+    poseSprite(player, animT, dir ? 0.14 : 0, dir > 0);
+    if (dir) { stepT += dt * speed / 300; if (stepT > 0.32) { stepT = 0; se('step', 0.3); } } else stepT = 0.2;
   }
   const vw = innerWidth, cam = Math.max(0, Math.min(px * s - vw / 2, m.width * s - vw));
   world.style.transform = `translateX(${-cam}px) scale(${s})`;
@@ -786,8 +803,8 @@ function loop(t) {
   let text = '';
   if (!busy && !cutscene) {
     if (near) text = `<b>${near.name}</b>${touch ? '' : '<kbd>Enter</kbd>'}`;
-    else if (tutorialMode) text = f.carry ? 'ゴミ箱まで運ぶ' : (touch ? '◀ ▶ で歩いて、空き缶のところへ' : '← → で歩いて、空き缶のところへ');
-    else if (f.posterWatch) text = touch ? 'このまま廊下を進む（「走る」を押している間は走る）' : 'このまま廊下を進む（Shift を押しながらで走る）';
+    else if (tutorialMode) text = f.carry ? 'ゴミ箱まで運ぶ' : (touch ? '左下のスティックで歩いて、空き缶のところへ' : '← → で歩いて、空き缶のところへ');
+    else if (f.posterWatch) text = touch ? 'このまま廊下を進む（スティックを端まで倒すと走る）' : 'このまま廊下を進む（Shift を押しながらで走る）';
     else text = compass();
   }
   if (hint.innerHTML !== text) hint.innerHTML = text;
@@ -1216,12 +1233,32 @@ addEventListener('keyup', (e) => {
   if (e.key === 'Shift') keys.delete('run');
 });
 addEventListener('blur', () => keys.clear());
-for (const [id, k] of [['#tl', 'l'], ['#tr', 'r'], ['#trun', 'run']]) {
-  const b = $(id), up = () => { keys.delete(k); b.classList.remove('held'); };
-  b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* 外れても pointerup で止まる */ } keys.add(k); b.classList.add('held'); });
-  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up);
-  b.addEventListener('contextmenu', (e) => e.preventDefault());
+// スマホのスティック。触った所が中心になり、左右に倒した量で歩く速さが変わる。
+// 少し倒すとゆっくり、大きく倒すほど速く、端（STICK.run より外）まで倒すと走る。上下の動きは使わない。
+const STICK = { r: 48, dead: 0.18, run: 0.8 };
+const stick = $('#stick'), stickBase = $('#stick .base'), stickKnob = $('#stick .knob');
+let stickX = 0, stickId = null, stickO = null;
+function stickSet(dx, dy) {
+  const d = Math.hypot(dx, dy), k = d > STICK.r ? STICK.r / d : 1;
+  stickKnob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  stickX = (dx * k) / STICK.r;
+  stick.classList.toggle('run', Math.abs(stickX) >= STICK.run);
 }
+function stickEnd() { stickId = null; stickO = null; stickX = 0; stick.classList.remove('on', 'run'); stickKnob.style.transform = ''; stickBase.removeAttribute('style'); }
+stick.addEventListener('pointerdown', (e) => {
+  if (stickId !== null) return;
+  e.preventDefault(); stickId = e.pointerId;
+  try { stick.setPointerCapture(e.pointerId); } catch { /* 外れても pointerup で止まる */ }
+  const z = stick.getBoundingClientRect(), h = stickBase.offsetWidth / 2;
+  const cx = Math.max(h + 6, Math.min(z.width - h - 6, e.clientX - z.left)), cy = Math.max(h + 6, Math.min(z.height - h - 6, e.clientY - z.top));
+  stickO = { x: z.left + cx, y: z.top + cy };
+  Object.assign(stickBase.style, { left: cx - h + 'px', top: cy - h + 'px', bottom: 'auto' });
+  stick.classList.add('on'); stickSet(e.clientX - stickO.x, e.clientY - stickO.y);
+});
+stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) stickSet(e.clientX - stickO.x, e.clientY - stickO.y); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(t, (e) => { if (e.pointerId === stickId) stickEnd(); });
+stick.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('blur', stickEnd);
 $('#ta').onclick = act;
 $('#map').addEventListener('pointerdown', (e) => { if (mapAdvance && !e.target.closest('button')) mapAdvance(); });
 title();

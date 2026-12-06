@@ -33,16 +33,22 @@ async function talk(page: Page, pick = 0): Promise<void> {
 }
 
 async function walkTo(page: Page, x: number, run = true): Promise<void> {
-  // 場所を移った直後は、位置の表示が次の描画まで古いことがあるので1回待つ
+  // 場所を移った直後は、位置の表示が次の描画まで古い。PC が重いと 80ms では足りないので、描画を2回待つ
   await page.waitForTimeout(80);
-  const from = await px(page);
-  if (Math.abs(from - x) < 40) return;
-  const key = from < x ? 'ArrowRight' : 'ArrowLeft';
-  if (run) await page.keyboard.down('Shift');
-  await page.keyboard.down(key);
-  await expect.poll(async () => (from < x ? (await px(page)) >= x - 30 : (await px(page)) <= x + 30), { intervals: [30], timeout: 30000 }).toBe(true);
-  await page.keyboard.up(key);
-  if (run) await page.keyboard.up('Shift');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  // PC が重いと、キーを離すのが遅れて行き過ぎることがある。行き過ぎたら、走らずに戻る。
+  for (let tries = 0; tries < 4; tries++) {
+    const from = await px(page);
+    if (Math.abs(from - x) < 40) return;
+    const key = from < x ? 'ArrowRight' : 'ArrowLeft', fast = run && tries === 0;
+    if (fast) await page.keyboard.down('Shift');
+    await page.keyboard.down(key);
+    await expect.poll(async () => (from < x ? (await px(page)) >= x - 30 : (await px(page)) <= x + 30), { intervals: [30], timeout: 30000 }).toBe(true);
+    await page.keyboard.up(key);
+    if (fast) await page.keyboard.up('Shift');
+    await page.waitForTimeout(60);
+    if (Math.abs((await px(page)) - x) <= 60) return;
+  }
 }
 
 /** 物の所まで歩いて調べ、option 番目を選ぶ。 */
@@ -254,7 +260,7 @@ test('ending rules follow the spec: centre special pieces first, then the weight
 
 test.describe('phone landscape', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
-  test('touch: hold ◀ ▶ to walk, tap to inspect, everything stays on screen', async ({ page }) => {
+  test('touch: tilt the stick to walk (a little = slow, all the way = run), tap to inspect, everything stays on screen', async ({ page }) => {
     test.setTimeout(120000);
     const errors = watchErrors(page);
     await page.goto(URL);
@@ -262,14 +268,26 @@ test.describe('phone landscape', () => {
     await page.getByRole('button', { name: 'はじめから' }).tap();
     await page.getByRole('button', { name: '会話を飛ばす' }).tap();
     await expect(game(page)).toHaveAttribute('data-input', 'touch');
-    const hold = async (id: string, until: () => Promise<boolean>) => {
+    // スティック: 左下の広い所を触って、右へずらした量だけ倒す
+    const stick = page.locator('#stick');
+    const speed = async () => Number(await game(page).getAttribute('data-speed'));
+    const tilt = async (dx: number, until: () => Promise<boolean>) => {
+      const z = (await stick.boundingBox())!, x = z.x + z.width * 0.4, y = z.y + z.height * 0.6;
       const init = { pointerId: 5, pointerType: 'touch', isPrimary: true, bubbles: true };
-      await page.locator(id).dispatchEvent('pointerdown', init);
+      await stick.dispatchEvent('pointerdown', { ...init, clientX: x, clientY: y });
+      await stick.dispatchEvent('pointermove', { ...init, clientX: x + dx, clientY: y + 6 });
       await expect.poll(until, { intervals: [40], timeout: 30000 }).toBe(true);
-      await page.locator(id).dispatchEvent('pointerup', init);
+      await stick.dispatchEvent('pointerup', { ...init, clientX: x + dx, clientY: y });
     };
     const can = await X(page, 'CAN');
-    await hold('#tr', async () => (await px(page)) >= can - 30);
+    const start = await px(page);
+    let slow = 0;
+    await tilt(20, async () => { slow = await speed(); return (await px(page)) > start + 20; }); // 少しだけ倒すと、ゆっくり歩く
+    expect(slow).toBeGreaterThan(0);
+    expect(slow).toBeLessThan(250);
+    await expect.poll(speed).toBe(0); // 指を離すと止まる
+    await tilt(70, async () => (await speed()) === 520 && (await px(page)) >= can - 30); // 端まで倒すと走る
+    await expect(stick).not.toHaveClass(/run/);
     await page.getByRole('button', { name: '調べる' }).tap();
     await shot(page, 'phone-ask');
     for (const button of await page.locator('#ask .choice').all()) {
@@ -285,7 +303,7 @@ test.describe('phone landscape', () => {
     await shot(page, 'phone-howto');
     await page.getByRole('button', { name: '探索をはじめる' }).tap();
     const first = await X(page, 'C02');
-    await hold('#tr', async () => (await px(page)) >= first - 30);
+    await tilt(36, async () => (await px(page)) >= first - 30);
     await page.getByRole('button', { name: '調べる' }).tap();
     await page.locator('#ask .choice').first().tap();
     await expect(game(page)).toHaveAttribute('data-explore', '1');
