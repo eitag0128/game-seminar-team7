@@ -37,15 +37,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 .stage { position: absolute; left: 50%; bottom: 0; width: 1280px; height: 720px; margin-left: -640px; transform-origin: 50% 100%; transform: scale(var(--s)); }
 .stage svg.bg { position: absolute; inset: 0; }
 /* よいやみは 32×32 のドット絵（11/28 尾上さん）。拡大しても滲ませない。 */
-.sprite { position: absolute; width: 150px; height: 150px; margin-left: -75px; pointer-events: none; image-rendering: pixelated; transform-origin: 50% 96%; }
+.sprite { position: absolute; width: 144px; height: 144px; margin-left: -72px; pointer-events: none; image-rendering: pixelated; transform-origin: 50% 96%; }
 .panel { position: absolute; image-rendering: pixelated; pointer-events: none; }
 .floor { position: absolute; left: 0; bottom: 0; height: 80px; background: #141650; }
 
 /* ベンチ */
 /* ベンチの絵は 16:9。横に余る所は同じ絵を暗くして敷く */
 #bench { background: #0b0f52; isolation: isolate; }
-#bench::before, #bench::after { content: ''; position: absolute; inset: -20px; z-index: -1; pointer-events: none; background: url(img/bench-night.jpg) center bottom / cover; filter: brightness(0.55) blur(6px); transition: opacity 2.5s; }
-#bench::after { background-image: url(img/bench-dawn.jpg); opacity: 0; }
+#bench::before, #bench::after { content: ''; position: absolute; inset: -20px; z-index: -1; pointer-events: none; background: url(img/bench-night.png) center bottom / cover; filter: brightness(0.55) blur(6px); transition: opacity 2.5s; }
+#bench::after { background-image: url(img/bench-dawn.png); opacity: 0; }
 #bench.dawn::after { opacity: 1; }
 .benchbg { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; image-rendering: pixelated; pointer-events: none; transition: opacity 2.5s; }
 .benchbg.dawnimg { opacity: 0; }
@@ -97,7 +97,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #far svg, #world svg.bg { position: absolute; left: 0; top: 0; }
 /* 調べられる物は背景の絵に描いてある。.obj はその上に重ねる見えない枠（高さ＝物の高さ）で、上に紙が浮かぶ */
 .obj { position: absolute; bottom: 172px; width: 40px; margin-left: -20px; }
-.obj .canbody { position: absolute; left: 50%; bottom: -8px; width: 51px; margin-left: -25px; image-rendering: pixelated; }
+.obj .canbody { position: absolute; left: 50%; bottom: -9px; width: 49.5px; margin-left: -24.75px; image-rendering: pixelated; }
 .obj.carry .canbody { display: none; }
 .scrap { position: absolute; left: 50%; top: -46px; width: 22px; height: 26px; margin-left: -11px; background: var(--paper); clip-path: polygon(0 8%, 60% 0, 100% 22%, 92% 100%, 18% 92%); animation: scrap 1.6s ease-in-out infinite; filter: drop-shadow(0 0 6px #fff8); }
 .obj.done .scrap, .obj.noscrap .scrap { display: none; }
@@ -105,7 +105,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 @keyframes scrap { 50% { transform: translateY(-7px) rotate(8deg); } }
 .exit { position: absolute; bottom: 172px; transform: translateX(-50%); }
 .exit text { font-family: var(--pixel); font-weight: 700; }
-#player { bottom: 166px; z-index: 5; }
+#player { bottom: 166.5px; z-index: 5; } /* 1点 4.5px の格子に合わせる */
 .shadow-kid { position: absolute; bottom: 170px; width: 70px; height: 190px; margin-left: -35px; opacity: 0.6; filter: blur(3px); animation: sway 3.4s ease-in-out infinite; }
 @keyframes sway { 50% { transform: translateX(16px) skewX(5deg) scaleY(1.03); opacity: 0.35; } }
 #map.uneasy #world { animation: uneasy 0.22s steps(2) infinite; }
@@ -409,7 +409,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 // v1.1 2026-12-07: BGM が場面が変わるたびに頭から鳴り直すのを直す（止めた所から続け、切り替えは音を重ねる）。
 //                  文字を PixelMplus（ドット）と Noto Serif JP（会話）にし、吹き出し・選択肢・紙の札・一覧・エンドの見た目を整える
 // v1.2 2026-12-07: スマホの ◀ ▶ と「走る」をスティックにする。画面のどこを触ってもそこに出る。倒した量で歩く速さが変わり、端まで倒すと走る
-const VERSION = { name: 'v1.2', date: '2026-12-07' };
+// v1.3 2026-12-07: 絵の点の大きさをよいやみ（1点 4.5px）にそろえる。背景・ベンチ・空き缶を打ち直し、夜の色を1つの組にする。
+//                  背景のつなぎ目は歩道の高さと色を合わせ、住宅街は電柱を立てて区切る
+const VERSION = { name: 'v1.3', date: '2026-12-07' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
 // ===================================================================================================
@@ -490,8 +492,10 @@ const PIECE = {
 };
 const EXTRA_PIECES = [['綺麗好き', 'day'], ['天邪鬼', 'night'], ['根気強い', 'day'], ['諦めがいい', 'night'], ['無関心', 'night'], ['アウトドア', 'day'], ['インドア', 'night'], ['さみしがり', 'night'], ['割り切りがいい', 'day'], ['反抗的', 'lamp'], ['素直', 'day'], ['強がり', 'day'], ['繊細', 'night']];
 // 背景。元絵は 1024×340。高さ 720 に拡大して横に並べる。ground は元絵の中の歩道の高さ。
+// 絵の点の大きさは、よいやみ（32×32 点を 144px）に合わせて、どの絵も画面で 1点 = DOT px にしてある（scripts/make-yoiyami-art.py）。
+// 背景1枚は 482×160 点。並べる位置も、よいやみの位置も、この格子に合わせる。
 // 住宅街1枚目・公園2枚目・学校は尾上さんの絵（11/30）。住宅街2枚目・公園1枚目は、尾上さんの絵に合わせて生成AIで作った続き。
-const K = 720 / 340, PW = Math.round(1024 * K), FLOOR = 550;
+const DOT = 4.5, K = 720 / 340, PW = 482 * DOT, FLOOR = 550;
 const MAPS = {
   residential: { name: '住宅街', next: 'park', panels: [{ src: 'img/bg/residential-1.png', ground: 276 }, { src: 'img/bg/residential-2.png', ground: 276 }] },
   park: { name: '公園', prev: 'residential', next: 'school', panels: [{ src: 'img/bg/park-1.png', ground: 258 }, { src: 'img/bg/park-2.png', ground: 258 }] },
@@ -609,7 +613,7 @@ renderSound();
 // ===================================================================================================
 const log = $('#log'), choices = $('#choices'), tap = $('#tap');
 // ベンチの絵（夜と夜明け）。少女は後ろ姿で、顔は見せない（企画書）。生成AIで作った。
-$('#benchStage').innerHTML = `<img class="benchbg" src="img/bench-night.jpg" alt=""><img class="benchbg dawnimg" src="img/bench-dawn.jpg" alt=""><img class="sprite" id="benchYoi" alt="よいやみ" src="${IMG.idle[0]}">`;
+$('#benchStage').innerHTML = `<img class="benchbg" src="img/bench-night.png" alt=""><img class="benchbg dawnimg" src="img/bench-dawn.png" alt=""><img class="sprite" id="benchYoi" alt="よいやみ" src="${IMG.idle[0]}">`;
 const backlog = [];
 function say(who, text) {
   backlog.push([who, text]); if (backlog.length > 200) backlog.shift();
@@ -687,11 +691,11 @@ function poseSprite(el, t, step, right) {
 }
 // ベンチのよいやみ: left を変えると、移動の間は歩き、着いたら待機に戻る。
 let benchMoveUntil = 0, benchT0 = performance.now();
-const BENCH = { seat: 715, seatBottom: 187, edge: 850, ground: 121 };
+const BENCH = { seat: 715.5, seatBottom: 184.5, edge: 850.5, ground: 121.5 }; // 1点 4.5px の格子に合わせた値
 function benchPlace(x, bottom) { const el = $('#benchYoi'); el.style.transition = 'none'; el.style.left = x + 'px'; el.style.bottom = bottom + 'px'; void el.offsetWidth; el.style.transition = ''; }
 // 右から歩道を歩いてきて、ベンチの空いている側に跳び乗る（約2.8秒）
 async function benchArrive(my) {
-  benchPlace(1500, BENCH.ground); await wait(500); if (my !== scene) return;
+  benchPlace(1498.5, BENCH.ground); await wait(500); if (my !== scene) return;
   benchWalkTo(BENCH.edge); await wait(1650); if (my !== scene) return;
   const el = $('#benchYoi');
   el.style.transition = 'left 0.45s ease-out, bottom 0.45s cubic-bezier(0.3, 1.8, 0.6, 1)';
@@ -727,7 +731,7 @@ function buildMap() {
   const m = MAPS[mapId];
   far.style.width = world.style.width = m.width + 'px';
   far.innerHTML = '';
-  let html = `<div class="floor" style="width:${m.width}px"></div>` + m.panels.map((p, i) => `<img class="panel" src="${p.src}" alt="" style="left:${i * PW}px;top:${Math.round(FLOOR - p.ground * K)}px;width:${PW}px;height:720px">`).join('');
+  let html = `<div class="floor" style="width:${m.width}px"></div>` + m.panels.map((p, i) => `<img class="panel" src="${p.src}" alt="" style="left:${i * PW}px;top:${Math.round((FLOOR - p.ground * K) / DOT) * DOT}px;width:${PW}px;height:720px">`).join('');
   if (mapId === 'school' && !tutorialMode) for (const x of SHADOWS) html += `<svg class="shadow-kid" style="left:${x}px;animation-delay:-${x % 7 / 3}s" viewBox="0 0 70 190"><path d="M10 190V90q0-34 25-34t25 34v100z" fill="#000"/><circle cx="35" cy="30" r="24" fill="#000"/></svg>`;
   html += list().map(objHtml).join('');
   if (!tutorialMode) {
@@ -780,7 +784,7 @@ function loop(t) {
     animT += dt * (dir ? speed / 300 : 1); // 足の運びは歩く速さに合わせる
     if (dir && !wasMoving) animT = 0; // 歩き出しは1歩目から
     wasMoving = !!dir;
-    player.style.left = px + 'px';
+    player.style.left = Math.round(px / DOT) * DOT + 'px'; // 点の格子に合わせる
     poseSprite(player, animT, dir ? 0.14 : 0, dir > 0);
     if (dir) { stepT += dt * speed / 300; if (stepT > 0.32) { stepT = 0; se('step', 0.3); } } else stepT = 0.2;
   }
