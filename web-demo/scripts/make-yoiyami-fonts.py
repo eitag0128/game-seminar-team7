@@ -22,7 +22,7 @@ def sub(font, name):
     font.flavor = 'woff'; font.save(os.path.join(out, name)); print(name, os.path.getsize(os.path.join(out, name)))
 sub(TTFont(os.path.join(UF, 'PixelMplus12-Regular.ttf')), 'pixel-r.woff')
 sub(TTFont(os.path.join(UF, 'PixelMplus12-Bold.ttf')), 'pixel-b.woff')
-for w in (500, 700):
+for w in ():  # 会話の明朝体は 12/13 にやめた（文字はドットの字にそろえる）
     vf = TTFont(r'C:\Windows\Fonts\NotoSerifJP-VF.ttf')
     st = instancer.instantiateVariableFont(vf, {'wght': w})
     sub(st, f'serif-{w}.woff')

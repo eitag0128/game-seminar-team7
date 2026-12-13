@@ -272,6 +272,7 @@ test.describe('phone landscape', () => {
     const stick = page.locator('#stick');
     const speed = async () => Number(await game(page).getAttribute('data-speed'));
     const tilt = async (dx: number, until: () => Promise<boolean>, fx = 0.4, fy = 0.6) => {
+      await expect(stick).toBeVisible(); // 案内や会話が閉じきるまで、スティックは出ない
       const z = (await stick.boundingBox())!, x = z.x + z.width * fx, y = z.y + z.height * fy;
       const init = { pointerId: 5, pointerType: 'touch', isPrimary: true, bubbles: true };
       await stick.dispatchEvent('pointerdown', { ...init, clientX: x, clientY: y });
@@ -280,6 +281,10 @@ test.describe('phone landscape', () => {
       await stick.dispatchEvent('pointerup', { ...init, clientX: x + dx, clientY: y });
     };
     const can = await X(page, 'CAN');
+    // 会話を飛ばした直後は、よいやみを置き直す前の位置が残っていることがある。位置が落ち着くまで待つ
+    await expect(stick).toBeVisible();
+    let last = -1;
+    await expect.poll(async () => { const now = await px(page); const same = now === last; last = now; return same; }, { intervals: [250] }).toBe(true);
     const start = await px(page);
     let slow = 0;
     await tilt(20, async () => { slow = await speed(); return (await px(page)) > start + 20; }); // 少しだけ倒すと、ゆっくり歩く

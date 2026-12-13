@@ -7,7 +7,8 @@ const URL = '/yoiyami/index.html';
 const game = (page: Page) => page.locator('#game');
 let n = 0;
 const shot = (page: Page, name: string) => page.screenshot({ path: `test-results/newcomer-${String(++n).padStart(2, '0')}-${name}.png` });
-const canAct = async (page: Page) => (await page.locator('#ta').isVisible()) || /Enter/.test(await page.locator('#hint').innerHTML());
+// 見るだけの物（紙片の数に入らない）の前では、案内の矢印が次の紙片を指したままなので、そのまま進む
+const canAct = async (page: Page) => (await game(page).getAttribute('data-look')) !== '1' && ((await page.locator('#ta').isVisible()) || /Enter/.test(await page.locator('#hint').innerHTML()));
 
 /** 画面下の案内の矢印に従って、何か調べられる所に着くまで歩く。 */
 async function followHint(page: Page): Promise<string> {
