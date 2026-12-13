@@ -237,14 +237,15 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 @media (max-height: 520px) { #menu .mi { min-height: 38px; padding: 6px 12px; font-size: 12px; } }
 
 /* コラージュ */
-#collage { background: #20184a url(img/collage-bg.jpg) center / cover; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; align-items: center; gap: clamp(14px, 4vw, 44px); padding: 14px; overflow-y: auto; }
+#collage { background: #20184a url(img/collage-bg.png) center / cover; image-rendering: pixelated; display: grid; grid-template-columns: auto auto; align-content: center; justify-content: center; align-items: center; gap: clamp(14px, 4vw, 44px); padding: 14px; overflow-y: auto; }
 #collageHint { margin: 0; padding: 14px 18px; background: var(--paper); color: var(--paper-ink) !important; clip-path: polygon(0 3%, 45% 0, 100% 2%, 99% 97%, 50% 100%, 1% 98%); font-size: 12px !important; line-height: 2 !important; white-space: pre-line; }
 #collage::before { content: ''; position: absolute; inset: 0; background: #0a0f6e66; }
 #backText { position: absolute; inset: 0; display: grid; place-content: end center; padding-bottom: 4vh; font-size: clamp(12px, 2.4vmin, 19px); line-height: 2; color: #ffffff30; text-align: center; white-space: pre-line; pointer-events: none; font-weight: 700; }
-#grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(52vmin, 400px); aspect-ratio: 1; padding: 12px; background: #0a0f6e99; border: 1px solid #ffffff2a; border-radius: 6px; box-shadow: 0 18px 36px -16px #000d; }
-.slot { position: relative; border: 1.5px dashed #ffffff40; border-radius: 4px; display: grid; place-items: stretch; transition: background 0.2s; }
-.slot.center { border-color: var(--gold); border-style: solid; background: #ffe38a10; }
-.slot.ok { background: #ffffff18; }
+/* 並べる台は、机に置いた厚紙に鉛筆で線を引いたもの（12/14。紺の半透明の角丸の枠をやめた） */
+#grid { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; width: min(52vmin, 400px); aspect-ratio: 1; padding: 10px; background: #7b5a40; clip-path: polygon(0 1%, 40% 0, 100% 1.5%, 99.4% 98.6%, 55% 100%, 0.6% 99%); box-shadow: inset 0 0 0 3px #6a4c36; }
+.slot { position: relative; border: 1px solid #2a1a0e40; display: grid; place-items: stretch; transition: background 0.2s; }
+.slot.center { border: 2px solid var(--gold); background: #ffe38a1a; }
+.slot.ok { background: #ffffff22; }
 .piece { touch-action: none; position: relative; width: 100%; height: 100%; min-height: 0; border: 0; padding: 0; background: none; transform: rotate(var(--r, 0deg)); }
 .piece img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 0 #0006); }
 .piece .pn { position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%); padding: 1px 5px; border-radius: 3px; background: #17171be6; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.4; white-space: nowrap; pointer-events: none; }
@@ -261,10 +262,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
   #collage .side { gap: 8px; }
   #collage h2 { display: none; }
   #collageHint { font-size: 13px !important; line-height: 1.65 !important; padding: 9px 12px; }
-  #hand { grid-template-columns: repeat(6, 48px); grid-auto-rows: 48px; gap: 6px; min-height: 48px; }
+  #hand { grid-template-columns: repeat(4, 80px); grid-auto-rows: 56px; gap: 6px; min-height: 56px; } /* 名前（いたずら好き など6文字）が隣と重ならない幅 */
+  .piece .pn { padding: 1px 3px; }
   .piece { font-size: 11px; }
 }
-@media (max-height: 460px) { #collage .side p:not(#collageStep) { display: none; } #hand { grid-template-columns: repeat(5, 54px); grid-auto-rows: 54px; } #collage { padding-top: 40px; } }
+@media (max-height: 460px) { #collage .side p:not(#collageStep) { display: none; } #hand { grid-template-columns: repeat(3, 80px); grid-auto-rows: 58px; gap: 4px 6px; } #collage h2 { font-size: 18px; } .piece .pn { padding: 1px 3px; } #collage { padding-top: 40px; } }
 
 /* エンド */
 #end { background: #000; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
@@ -288,8 +290,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #bookBody { min-height: 0; overflow: auto; padding: 4px 30px 6px; }
 #book ul { margin: 0; padding: 0; list-style: none; }
 #book ul.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
-#book .cards li { padding: 10px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; border-radius: 6px; background: #1d1b330d; }
-#book .cards li.got { background: #ffffffb3; box-shadow: 0 4px 10px -6px #1d1b3366; }
+#book .cards li { padding: 10px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: #1d1b330d; }
+#book .cards li.got { background: #ffffffb3; box-shadow: 0 2px 0 #1d1b3326; }
 #book .cards img { width: 84px; height: 84px; object-fit: contain; }
 #book .cards b { font-size: 12px; font-weight: 700; }
 #book .cards small { font-size: 12px; line-height: 1.6; color: var(--paper-dim); }
@@ -297,9 +299,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #book .cards li:not(.got) img { filter: brightness(0) opacity(0.18); }
 #book .cards li:not(.got) b { color: #1d1b3366; }
 #book ul.ends { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
-#book ul.ends button { width: 100%; padding: 0 0 10px; background: #1d1b330d; border: 0; border-radius: 6px; overflow: hidden; text-align: center; font-size: 12px; color: var(--paper-ink); }
-#book ul.ends li.got button { background: #fff; box-shadow: 0 6px 14px -8px #1d1b3399; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
-#book ul.ends li.got button:hover { box-shadow: 0 10px 20px -8px #1d1b33aa; }
+#book ul.ends button { width: 100%; padding: 4px 4px 10px; background: #1d1b330d; border: 0; overflow: hidden; text-align: center; font-size: 12px; color: var(--paper-ink); }
+/* エンドの絵は、白い縁の写真のように並べる（12/14。角丸と大きな影をやめた） */
+#book ul.ends li.got button { background: #fff; box-shadow: 0 2px 0 #1d1b3333; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+#book ul.ends li.got button:hover { transform: rotate(-1deg); }
 #book ul.ends li:not(.got) button { cursor: default; color: #1d1b3366; }
 #book ul.ends img { display: block; width: 100%; aspect-ratio: 16/9; margin-bottom: 10px; object-fit: cover; image-rendering: pixelated; }
 #book ul.ends li:not(.got) img { filter: brightness(0) opacity(0.12); }
@@ -433,7 +436,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 // v1.4 2026-12-13: 12/7 の会議と山口さんの報告を直す。止まったら歩きのコマを止め、向きを保つ。調べる時に「やめる」。
 //                  缶はゆっくり放物線で飛ぶ。シーソーに秒数。印を大きく。看板の文字を板に収める。ゴミ箱の矢印の向き。
 //                  文字をドットの字にそろえる。明かりのにじみ。街の様子が分かる物と、紙片一覧の少女の一言。山口さんの紙片7枚。
-const VERSION = { name: 'v1.4', date: '2026-12-13' };
+// v1.5 2026-12-14: 生成AIの絵の違和感を減らす。背景の色を減らして、空や木のまだらな点をまとめる。公園のつなぎ目に電柱。
+//                  エンドの絵6枚とコラージュの机も 1点 4.5px に打ち直す。コラージュの台を厚紙に、エンド一覧を写真の並びに。
+//                  スマホで紙片の名前が重ならない。公園の掲示板の調べる位置
+const VERSION = { name: 'v1.5', date: '2026-12-14' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
 // ===================================================================================================
@@ -541,7 +547,7 @@ const LOOKS = {
     { id: 'L05', p: 0, sx: 130, top: 190, name: '公園の門', text: '公園の門に札が下がっている。「夜九時以降は静かに」。' },
     { id: 'L06', p: 0, sx: 268, top: 205, name: '植え込みの明かり', text: '植え込みの中で、小さな明かりがいくつも光っている。' },
     { id: 'L07', p: 0, sx: 440, top: 170, name: '大きな木', text: '大きな木の幹に、誰かが彫った相合い傘の跡がある。名前はもう読めない。' },
-    { id: 'L08', p: 1, sx: 56, top: 185, name: '公園の掲示板', text: '公園の掲示板。「ボール遊びは昼間だけ」と書いてある。' },
+    { id: 'L08', p: 1, sx: 125, top: 185, name: '公園の掲示板', text: '公園の掲示板。「ボール遊びは昼間だけ」と書いてある。' },
   ],
   school: [
     { id: 'L09', p: 0, sx: 345, top: 135, name: '教室の扉', text: '教室の扉。中は暗くて、机だけがきれいに並んでいる。' },
@@ -574,7 +580,7 @@ const IMG = { idle: ['img/yoi-1.png', 'img/yoi-2.png', 'img/yoi-3.png', 'img/yoi
 const SE = { select: 'se/select.wav', step: 'se/step.wav', get: 'se/correct.wav', move: 'se/warp.wav' };
 // BGM は長迫さんの曲（11/23 と 11/30）。11/30 の曲をタイトル・ベンチ・コラージュ・エンドに、11/23 の曲を街に使う（曲の割り当ては仮）。
 const BGM = { main: 'bgm/main.mp3', street: 'bgm/street.mp3' };
-const END_IMG = { E01: 'img/end/e01.jpg', E02: 'img/end/e02.jpg', E03: 'img/end/e03.jpg', E04: 'img/end/e04.jpg', E05: 'img/end/e05.jpg', E06: 'img/end/e06.jpg' };
+const END_IMG = { E01: 'img/end/e01.png', E02: 'img/end/e02.png', E03: 'img/end/e03.png', E04: 'img/end/e04.png', E05: 'img/end/e05.png', E06: 'img/end/e06.png' };
 
 // 空き缶だけは拾えるので、背景から切り出した絵を重ねる（背景の方の缶は消してある）。
 const ART = { CAN: 'img/can.png' };

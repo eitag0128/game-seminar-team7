@@ -15,7 +15,11 @@ DOT = 4.5                      # 画面での1点の大きさ（よいやみと�
 H = 160                        # 背景・ベンチの高さ（点）。720 / 4.5
 PANEL_W = 482                  # 背景1枚の幅（点）。元絵 1024×340 を高さ 720 にした幅 2168px ≒ 482 × 4.5
 BENCH_W = 285                  # ベンチの絵の幅（点）。1280 / 4.5 ≒ 284.4
-COLORS = 128                   # 色の数（夜の組・夜明けの組）
+COLORS = 128                   # ベンチの絵の色の数
+END_COLORS = 64                # エンディングの絵1枚の色の数
+BG_COLORS = 64                 # 背景5枚で使う色の数（12/14 に 128 から減らした）
+SKY_ROWS = 75                  # 空のまだらをまとめる範囲（上から何行）
+MAPS_GROUND = {'park': 258}    # index.html の MAPS の ground（元絵の歩道の高さ、元絵 340 行のうち）
 
 # 生成AIで作った続きの絵は、隣の尾上さんの絵（基準）に明るさと色味を合わせる。
 # (基準の絵, 基準がどちら側にあるか)。空・建物・地面で色が違うので、横の帯ごとに、つなぎ目に近い所どうしで合わせる。
@@ -111,6 +115,112 @@ def median_resize(im, w, h):
     return Image.fromarray(out)
 
 
+def despeckle(idx, it=2):
+    """色番号の絵で、周り8点のうち同じ色が1点以下の点を、周りで4点以上ある色にする。"""
+    for _ in range(it):
+        h, w = idx.shape
+        p = np.pad(idx, 1, mode='edge')
+        nb = np.stack([p[dy:dy + h, dx:dx + w] for dy in range(3) for dx in range(3) if (dy, dx) != (1, 1)], -1)
+        same = (nb == idx[..., None]).sum(-1)
+        out = idx.copy()
+        for y, x in zip(*np.where(same <= 1)):
+            u, c = np.unique(nb[y, x], return_counts=True)
+            if c.max() >= 4: out[y, x] = u[c.argmax()]
+        idx = out
+    return idx
+
+
+def mode_filter(idx, allow, r, it):
+    """allow の色の点だけを、半径 r の中の allow の色で一番多い色にそろえる（まだらを大きな形にまとめる）。"""
+    h, w = idx.shape
+    for _ in range(it):
+        p = np.pad(idx, r, mode='edge')
+        win = np.stack([p[dy:dy + h, dx:dx + w] for dy in range(2 * r + 1) for dx in range(2 * r + 1)], -1)
+        out = idx.copy()
+        for y, x in zip(*np.where(allow[idx])):
+            v = win[y, x]
+            u, c = np.unique(v[allow[v]], return_counts=True)
+            out[y, x] = u[c.argmax()]
+        idx = out
+    return idx
+
+
+def save_index(idx, pal, path):
+    im = Image.fromarray(idx.astype(np.uint8), 'P')
+    im.putpalette(pal.getpalette())
+    im.save(path, optimize=True)
+
+
+def stamp(rgb, x0, y0, rows, colors):
+    """文字の絵（rows の各文字が colors の色、'.' は塗らない）を (x0, y0) から置く。"""
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.': rgb[y0 + y, x0 + x] = colors[ch]
+
+
+def draw_school_signs(rgb):
+    """学校の廊下の張り紙と扉の札を描き直す（12/14）。生成AIの絵では、読めない記号の集まりになっていた。
+    張り紙は「廊下を走るな」（C17）なので、走る人に斜線。女子トイレの扉（C18）は札と、扉のスカートの人の印。"""
+    paper, shade, ink, red, tape = (180, 186, 234), (134, 138, 204), (44, 40, 98), (178, 66, 112), (206, 192, 150)
+    # 張り紙: 109〜133 列、56〜95 行（25×40 点）
+    x0, y0, w, h = 109, 56, 25, 40
+    rgb[y0:y0 + h, x0:x0 + w] = paper
+    rgb[y0 + h - 1, x0:x0 + w] = shade
+    rgb[y0:y0 + h, x0 + w - 1] = shade
+    rgb[y0:y0 + 2, x0 + 1:x0 + 5] = tape
+    rgb[y0:y0 + 2, x0 + w - 5:x0 + w - 1] = tape
+    # 見出しと小さい字（字は読めない大きさなので、太い線と細い線で文の形だけ見せる）
+    for x in range(x0 + 3, x0 + w - 3):
+        if (x - x0 - 3) % 5 != 4: rgb[y0 + 4:y0 + 6, x] = ink
+    for yy, (a, b) in ((y0 + 34, (3, 20)), (y0 + 36, (3, 15))):
+        rgb[yy, x0 + a:x0 + b] = shade
+    # 禁止の丸と斜線、中に走る人
+    cx, cy, r = x0 + 12, y0 + 20, 10
+    runner = [
+        '.......##..',
+        '.......##..',
+        '...........',
+        '....####...',
+        '...#.###.#.',
+        '..#..##.#..',
+        '.....##....',
+        '....###....',
+        '...##.##...',
+        '..##...#...',
+        '.##....##..',
+    ]
+    stamp(rgb, cx - 5, cy - 5, runner, {'#': ink})
+    for y in range(cy - r - 1, cy + r + 2):
+        for x in range(cx - r - 1, cx + r + 2):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+            if r - 1.5 <= d <= r + 0.5 or (d < r - 1 and abs((x - cx) - (y - cy)) <= 0.8):
+                rgb[y, x] = red
+    # 扉の上の札: 381〜407 列、60〜65 行。左に小さいスカートの人、右に字の線
+    rgb[60:66, 381:408] = paper
+    rgb[65, 381:408] = shade
+    stamp(rgb, 383, 61, ['.#.', '###', '###', '.#.'], {'#': red})
+    for x in range(388, 405):
+        if (x - 388) % 4 != 3: rgb[62:64, x] = ink
+    # 扉の印: 388〜400 列、71〜85 行（13×15 点）
+    rgb[71:86, 388:401] = paper
+    rgb[85, 388:401] = shade
+    woman = [
+        '...###...',
+        '...###...',
+        '...###...',
+        '.........',
+        '..#####..',
+        '.#######.',
+        '.#######.',
+        '#########',
+        '#########',
+        '...#.#...',
+        '...#.#...',
+        '...#.#...',
+    ]
+    stamp(rgb, 390, 73, woman, {'#': red})
+
+
 def shift(img, dy):
     if not dy: return img
     a = np.asarray(img)
@@ -133,21 +243,58 @@ def main():
     pole = l[:130, 126:136].copy()
     l[:130, -5:], r[:130, :5] = pole[:, :5], pole[:, 5:]
     small['residential-1'], small['residential-2'] = Image.fromarray(l), Image.fromarray(r)
+    # 電柱は空の青に近い色なので、空のまだらをまとめる処理から外す（細くなったり欠けたりしないように）
+    keep = {k: np.zeros((H, PANEL_W), bool) for k in PANELS}
+    keep['residential-1'][:130, 126:136] = keep['residential-1'][:130, -5:] = keep['residential-2'][:130, :5] = True
+    # 公園も、1枚目（生成AI）の右端は建物の影と金網、2枚目の左端は木と門柱で、形が合わずに縦の線が見える（12/14）。
+    # 同じ電柱を、公園の歩道の高さ（121 行）まで立てて区切る。
+    l, r = np.asarray(small['park-1']).copy(), np.asarray(small['park-2']).copy()
+    ground = round(MAPS_GROUND['park'] * H / 340)
+    p = pole[130 - ground:]
+    l[:ground, -5:], r[:ground, :5] = p[:, :5], p[:, 5:]
+    small['park-1'], small['park-2'] = Image.fromarray(l), Image.fromarray(r)
+    keep['park-1'][:ground, -5:] = keep['park-2'][:ground, :5] = True
     night = median_resize(Image.open(SRC / 'bench-night.jpg').convert('RGB'), BENCH_W, H)
     dawn = median_resize(Image.open(SRC / 'bench-dawn.jpg').convert('RGB'), BENCH_W, H)
 
-    # 夜の色の組: 背景5枚とベンチ（夜）をまとめて減らす
-    sheet = Image.new('RGB', (PANEL_W, H * 6 + H))
+    # 夜の色の組: 背景5枚をまとめて BG_COLORS 色に減らす。
+    # 生成AIの絵を縮めると、似た色の点がまだらに散って、空や木がざらざらに見える。
+    # 色を減らし、1点だけ浮いた点を周りの色にし、空の青どうしは近くで一番多い色にまとめる（12/14）。
+    sheet = Image.new('RGB', (PANEL_W, H * 5))
     for i, im in enumerate(small.values()): sheet.paste(im, (0, i * H))
-    sheet.paste(night, (0, 5 * H))
-    pal = sheet.quantize(COLORS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE)
+    pal = sheet.quantize(BG_COLORS, method=Image.Quantize.MEDIANCUT, kmeans=8, dither=Image.Dither.NONE)
+    P = np.array(pal.getpalette()[:BG_COLORS * 3]).reshape(-1, 3)
+    PL = to_lab(P.astype(float))
+    sky = (PL[:, 2] < -38) & (PL[:, 0] > 14) & (PL[:, 0] < 50) & (np.hypot(PL[:, 1], PL[:, 2]) > 45)
 
     (OUT / 'bg').mkdir(parents=True, exist_ok=True)
     for k, im in small.items():
-        im.quantize(palette=pal, dither=Image.Dither.NONE).save(OUT / 'bg' / f'{k}.png', optimize=True)
-    night.quantize(palette=pal, dither=Image.Dither.NONE).save(OUT / 'bench-night.png', optimize=True)
+        raw = np.asarray(im.quantize(palette=pal, dither=Image.Dither.NONE)).astype(int)
+        idx = despeckle(raw)
+        idx[:SKY_ROWS] = mode_filter(idx[:SKY_ROWS], sky, 2, 2)
+        idx = despeckle(idx, 1)
+        idx[keep[k]] = raw[keep[k]]
+        if k == 'school-1':
+            rgb = P[idx].astype(np.uint8)
+            draw_school_signs(rgb)
+            Image.fromarray(rgb).save(OUT / 'bg' / f'{k}.png', optimize=True)
+        else:
+            save_index(idx, pal, OUT / 'bg' / f'{k}.png')
+    # ベンチ（夜）は女の子の顔があるので、まだらをまとめる処理はしない。色は自分の組で減らす
+    night.quantize(COLORS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(OUT / 'bench-night.png', optimize=True)
     # 夜明けは色が違うので、自分の色で減らす（点の大きさは同じ）
     dawn.quantize(COLORS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE).save(OUT / 'bench-dawn.png', optimize=True)
+
+    # エンディングの絵6枚とコラージュの背景（12/14）。生成AIの「ドット絵風」の絵で、点の大きさがばらばらで色も多い。
+    # ベンチと同じく 1点 4.5px（285×160 点）に打ち直し、1枚ずつ自分の色の組で減らす。
+    (OUT / 'end').mkdir(exist_ok=True)
+    for i in range(1, 7):
+        im = median_resize(Image.open(SRC / 'end' / f'e0{i}.jpg').convert('RGB'), BENCH_W, H)
+        q = im.quantize(END_COLORS, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE)
+        save_index(despeckle(np.asarray(q).astype(int), 1), q, OUT / 'end' / f'e0{i}.png')
+    im = Image.open(SRC / 'collage-bg.jpg').convert('RGB').resize((BENCH_W, H), Image.BOX)
+    q = im.quantize(16, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=Image.Dither.NONE)
+    save_index(despeckle(np.asarray(q).astype(int)), q, OUT / 'collage-bg.png')
 
     # 空き缶: 元は住宅街の元絵から 24×16 で切り出したもの（画面で 51×34px）。1点 4.5px の 11×7 点にする
     can = Image.open(SRC / 'can.png').convert('RGBA')
