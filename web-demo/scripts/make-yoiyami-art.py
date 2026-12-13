@@ -302,6 +302,25 @@ def draw_park_board(rgb):
     rgb[96, 63:66] = line
 
 
+def draw_residential_cat(rgb):
+    """塀の上の猫（C04）に、金色の目と、上の縁の月明かりを入れる（12/14）。色を減らすと、暗い影が後ろの植え込みに溶けて見えなかった。"""
+    x0, y0, x1, y1 = 272, 62, 298, 84
+    L = rgb[y0:y1, x0:x1].astype(int).sum(-1)
+    cat = L < 140
+    rim = (60, 58, 132)
+    for y in range(1, y1 - y0):
+        for x in range(x1 - x0):
+            if cat[y, x] and not cat[y - 1, x]: rgb[y0 + y, x0 + x] = rim
+    for x in (278, 281):
+        rgb[69, x] = (232, 206, 112)
+    # 歩行者信号（C03「車の来ない赤信号」）: 上の灯りの人の形がクリーム色で、赤信号に見えなかった。明るさの順に赤くする
+    box = rgb[40:53, 176:184]
+    Lb = box.astype(int).sum(-1)
+    box[Lb > 560] = (238, 98, 106)
+    box[(Lb > 420) & (Lb <= 560)] = (196, 70, 88)
+    box[(Lb > 330) & (Lb <= 420)] = (128, 58, 96)
+
+
 def shift(img, dy):
     if not dy: return img
     a = np.asarray(img)
@@ -355,7 +374,7 @@ def main():
         idx[:SKY_ROWS] = mode_filter(idx[:SKY_ROWS], sky, 2, 2)
         idx = despeckle(idx, 1)
         idx[keep[k]] = raw[keep[k]]
-        if k in ('school-1', 'residential-1', 'park-2'):
+        if k in ('school-1', 'residential-1', 'residential-2', 'park-2'):
             rgb = P[idx].astype(np.uint8)
             if k == 'school-1':
                 clean_school_windows(rgb)
@@ -363,6 +382,8 @@ def main():
                 draw_school_shoebox(rgb)
             elif k == 'residential-1':
                 draw_residential_board(rgb)
+            elif k == 'residential-2':
+                draw_residential_cat(rgb)
             else:
                 draw_park_board(rgb)
             Image.fromarray(rgb).save(OUT / 'bg' / f'{k}.png', optimize=True)
