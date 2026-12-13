@@ -136,12 +136,9 @@ def mode_filter(idx, allow, r, it):
     for _ in range(it):
         p = np.pad(idx, r, mode='edge')
         win = np.stack([p[dy:dy + h, dx:dx + w] for dy in range(2 * r + 1) for dx in range(2 * r + 1)], -1)
-        out = idx.copy()
-        for y, x in zip(*np.where(allow[idx])):
-            v = win[y, x]
-            u, c = np.unique(v[allow[v]], return_counts=True)
-            out[y, x] = u[c.argmax()]
-        idx = out
+        cols = np.where(allow)[0]
+        cnt = np.stack([(win == c).sum(-1) for c in cols], -1)   # 色ごとの数（同数なら番号の小さい色）
+        idx = np.where(allow[idx], cols[cnt.argmax(-1)], idx)
     return idx
 
 
@@ -221,6 +218,90 @@ def draw_school_signs(rgb):
     stamp(rgb, 390, 73, woman, {'#': red})
 
 
+def clean_school_windows(rgb):
+    """学校の廊下の窓ガラスの中を描き直す（12/14）。生成AIの絵では、人の頭のような影やにじんだ模様が入っていた。
+    暗いガラスに斜めの光の筋。調べると「外の街灯が、ガラスににじんで見える」（L10）ので、遠くの街灯を小さく置く。"""
+    top = [(149, 40, 22, 17), (175, 40, 21, 17), (204, 40, 25, 17), (232, 40, 23, 17), (270, 40, 24, 17), (298, 40, 24, 17), (418, 40, 24, 17), (446, 40, 24, 17)]
+    main = [(204, 62, 25, 32), (232, 62, 24, 32), (270, 62, 24, 32), (298, 62, 24, 32), (418, 62, 24, 26), (446, 62, 24, 26)]
+    door = [(153, 68, 14, 18), (175, 68, 17, 18)]
+    L = rgb.astype(int).sum(-1)
+    allbox = top + main + door
+    px = np.concatenate([rgb[y:y + h, x:x + w][L[y:y + h, x:x + w] < 170] for x, y, w, h in allbox])
+    glass = np.median(px, 0).astype(int)
+    hi = np.clip(glass + (26, 26, 40), 0, 255)
+    for x, y, w, h in allbox:
+        box = rgb[y:y + h, x:x + w]
+        box[L[y:y + h, x:x + w] < 260] = glass
+    for x, y, w, h in main + door:
+        # 左下から右上への光の筋を2本（太い・細い）
+        for i in range(h):
+            for dx, width in ((w // 3, 2), (w // 3 + 5, 1)):
+                c = x + dx + (h - 1 - i) // 2
+                for k in range(width):
+                    if x + 1 <= c + k < x + w - 1: rgb[y + i, c + k] = hi
+    warm, halo = (236, 206, 150), (120, 104, 150)
+    for x, y in ((210, 84), (247, 80), (283, 86), (424, 78), (459, 82)):
+        rgb[y - 1:y + 2, x - 1:x + 2] = halo
+        rgb[y, x] = warm
+
+
+def draw_school_shoebox(rgb):
+    """廊下の右端の下駄箱（L11）を描き直す（12/14）。生成AIの絵では、ガラスの棚のようなざらざらした模様だった。
+    調べると「上の段に、上履きが片方だけ残っている」ので、上の段は片方だけ、下の段にはそろった上履きを少し置く。"""
+    frame, body, inner, lip, shoe, shoe2 = (92, 150, 232), (62, 62, 186), (34, 32, 104), (78, 80, 196), (196, 200, 238), (150, 154, 220)
+    x0, x1, y0, y1 = 437, 479, 88, 119
+    rgb[y0:y1 + 1, x0:x1 + 1] = body
+    rgb[y0:y0 + 2, x0:x1 + 1] = frame
+    rgb[y0:y1 + 1, x0] = frame
+    rgb[y0:y1 + 1, x1] = frame
+    for r, cy in enumerate((91, 101, 111)):
+        for c in range(4):
+            cx = x0 + 2 + c * 10
+            rgb[cy:cy + 8, cx:cx + 9] = inner
+            rgb[cy + 7, cx:cx + 9] = lip
+            if r == 0 and c == 2:                     # 上の段: 片方だけ
+                rgb[cy + 5:cy + 7, cx + 3:cx + 6] = shoe
+                rgb[cy + 6, cx + 3:cx + 6] = shoe2
+            elif r > 0 and (r, c) in ((1, 0), (1, 3), (2, 1)):  # 下の段: そろった上履き
+                for sx in (cx + 1, cx + 5):
+                    rgb[cy + 5:cy + 7, sx:sx + 3] = shoe
+                    rgb[cy + 6, sx:sx + 3] = shoe2
+
+
+def draw_residential_board(rgb):
+    """住宅街の掲示板（C07: フリースクールの広告）の2枚の紙を描き直す（12/14）。白い四角とにじみだけだった。
+    左は町内のお知らせ（字の線と画びょう）、右はフリースクールのチラシ（色の帯と家の絵）。"""
+    paper, shade, line, pin, band, ink = (176, 182, 232), (128, 132, 200), (104, 106, 176), (196, 82, 112), (212, 132, 120), (54, 50, 112)
+    # 左: 164〜172 列、90〜101 行
+    rgb[90:102, 164:173] = paper
+    rgb[101, 164:173] = shade
+    rgb[90:102, 172] = shade
+    rgb[90, 168] = pin
+    for y, (a, b) in ((93, (165, 171)), (95, (165, 170)), (97, (165, 171)), (99, (165, 168))):
+        rgb[y, a:b] = line
+    # 右: 177〜186 列、91〜105 行
+    rgb[91:106, 177:187] = paper
+    rgb[105, 177:187] = shade
+    rgb[91:106, 186] = shade
+    rgb[92:95, 178:186] = band
+    house = ['...#...', '..###..', '.#####.', '.##.##.', '.##.##.']
+    stamp(rgb, 178, 96, house, {'#': ink})
+    rgb[102, 179:185] = line
+    rgb[103, 179:184] = line
+
+
+def draw_park_board(rgb):
+    """公園の掲示板（L08:「ボール遊びは昼間だけ」）の2枚の紙に、字の線と、太陽・ボールの絵を入れる（12/14）。何も描いていない四角だった。"""
+    paper, line, sun, ball = (176, 182, 232), (104, 106, 176), (214, 160, 96), (54, 50, 112)
+    rgb[89:98, 51:58] = paper
+    rgb[89:98, 62:68] = paper
+    stamp(rgb, 52, 90, ['.#.#.', '..#..', '#####', '..#..', '.#.#.'], {'#': sun})
+    rgb[96, 52:57] = line
+    stamp(rgb, 63, 90, ['.##.', '#..#', '#..#', '.##.'], {'#': ball})
+    rgb[95, 63:67] = line
+    rgb[96, 63:66] = line
+
+
 def shift(img, dy):
     if not dy: return img
     a = np.asarray(img)
@@ -274,9 +355,16 @@ def main():
         idx[:SKY_ROWS] = mode_filter(idx[:SKY_ROWS], sky, 2, 2)
         idx = despeckle(idx, 1)
         idx[keep[k]] = raw[keep[k]]
-        if k == 'school-1':
+        if k in ('school-1', 'residential-1', 'park-2'):
             rgb = P[idx].astype(np.uint8)
-            draw_school_signs(rgb)
+            if k == 'school-1':
+                clean_school_windows(rgb)
+                draw_school_signs(rgb)
+                draw_school_shoebox(rgb)
+            elif k == 'residential-1':
+                draw_residential_board(rgb)
+            else:
+                draw_park_board(rgb)
             Image.fromarray(rgb).save(OUT / 'bg' / f'{k}.png', optimize=True)
         else:
             save_index(idx, pal, OUT / 'bg' / f'{k}.png')
