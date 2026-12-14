@@ -148,6 +148,20 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 #ask { position: absolute; left: 50%; top: max(52px, 14%); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(600px, 94vw); }
 #ask p { margin: 0 0 4px; padding: 12px 22px 13px; background: var(--paper); color: var(--paper-ink); clip-path: polygon(0 4%, 35% 0, 100% 3%, 99% 96%, 60% 100%, 1% 97%); font-family: var(--pixel); font-weight: 400; font-size: var(--t); line-height: 1.6; text-align: center; filter: drop-shadow(0 6px 10px #0008); }
 #ask .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* 選択肢の扇（12/14）: よいやみを中心に、選択肢を上の半円に並べる。押したまま選びたい方へ動かして離すと選ぶ */
+#ask.fan { inset: 0; transform: none; width: auto; display: block; z-index: 6; touch-action: none; -webkit-user-select: none; user-select: none; }
+#ask.fan p { position: absolute; left: 50%; top: max(52px, 14%); transform: translateX(-50%); width: max-content; max-width: min(600px, 94vw); }
+#ask.fan .row { display: contents; }
+#ask.fan .choice { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; animation: fanout 0.26s cubic-bezier(0.16, 1, 0.3, 1) var(--d) backwards; }
+#ask.fan.many .choice { min-height: 36px; padding: 6px 12px 7px; font-size: calc(var(--t) * 0.82); }
+#ask.fan .choice.hot { background: #26262e; border-color: var(--gold); transform: translate(-50%, -50%) scale(1.08); }
+@keyframes fanout { from { transform: translate(calc(-50% + var(--fx)), calc(-50% + var(--fy))) scale(0.4); opacity: 0; } }
+#ask.fan .hub { position: absolute; left: var(--ox); top: var(--oy); width: 16px; height: 16px; margin: -8px; border: 2px solid #ffe38a88; border-radius: 50%; pointer-events: none; }
+#ask.fan .aim { position: absolute; left: var(--ox); top: var(--oy); height: 4px; margin-top: -2px; transform-origin: 0 50%; background: repeating-linear-gradient(90deg, var(--gold) 0 9px, transparent 9px 15px); filter: drop-shadow(0 0 4px #ffe38a99); pointer-events: none; }
+#ask.fan .aim::after { content: ''; position: absolute; right: -12px; top: 50%; margin-top: -8px; border-left: 14px solid var(--gold); border-top: 8px solid transparent; border-bottom: 8px solid transparent; }
+#ask.fan .fanhint { position: absolute; left: var(--hx, var(--ox)); top: var(--hy); transform: translateX(-50%); margin: 0; padding: 4px 10px; border-radius: 4px; background: #0a0f6ecc; color: var(--dim); font-size: 12px; white-space: nowrap; pointer-events: none; }
+#game[data-input="touch"] #ask.fan .for-keys, #game:not([data-input="touch"]) #ask.fan .for-touch { display: none; }
+@media (prefers-reduced-motion: reduce) { #ask.fan .choice { animation: none; } }
 #ask .bar { position: relative; width: min(300px, 80vw); height: 16px; background: #0a0f6e; border-radius: 8px; }
 #ask .zone { position: absolute; left: 40%; width: 20%; height: 100%; background: #ffe38a88; border-radius: 4px; }
 #ask .ball { position: absolute; top: -4px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; box-shadow: inset -4px -4px 0 #c9cbe0; }
@@ -442,7 +456,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outl
 // v1.5.1 2026-12-14: 学校の窓ガラス・下駄箱・張り紙・女子トイレの札、住宅街と公園の掲示板の紙を、調べた時の文に合わせて描き直す。
 //                    遊び方に「…」の物の説明
 // v1.5.2 2026-12-14: 住宅街の歩行者信号を赤に（車の来ない赤信号）。塀の上の猫に金色の目と縁の明かり（植え込みに溶けて見えなかった）
-const VERSION = { name: 'v1.5.2', date: '2026-12-14' };
+// v1.6 2026-12-14: 選択肢を、よいやみを中心にした半円に並べる。押したまま選びたい方へ動かして離すと選べる（8択まで）
+const VERSION = { name: 'v1.6', date: '2026-12-14' };
 document.getElementById('version').textContent = VERSION.name + '　更新日 ' + VERSION.date;
 document.getElementById('tag').textContent = 'よいやみ ' + VERSION.name + '（' + VERSION.date + '）';
 // ===================================================================================================
@@ -919,16 +934,91 @@ function act() {
   runEvent(near);
 }
 // マップ上の問いかけと選択肢。cancel なら最後に「やめる」を出し、選ぶと -1 を返す（調べるのをやめて、後でまた調べられる）
+// 選択肢は、よいやみを中心に上の半円へ広げる（12/14 本人の案。8択まで並ぶ）。
+// 押したまま選びたい方へ動かすと、よいやみから矢印が伸びてその選択肢を指し、離すと選ぶ。下の方で離すと選ばない。
+// ボタンを押す・数字キー・← → と Enter も使える。
 function ask(text, opts, extra = '', cancel = false) {
   busy = true; keys.clear();
   const box = $('#ask'); box.hidden = false;
+  const player = $('#player'), fan = !extra && !!player && !player.hidden && !$('#map').hidden;
+  box.className = fan ? 'fan' : '';
   box.innerHTML = `<p>${text}</p>${extra}<div class="row"></div>`;
   const all = cancel ? [...opts, 'やめる'] : opts;
-  return new Promise((r) => all.forEach((o, i) => {
-    const b = document.createElement('button'); b.className = 'choice' + (cancel && i === opts.length ? ' quiet' : ''); b.dataset.n = String(i + 1); b.textContent = o;
-    b.onclick = () => { box.hidden = true; busy = false; se('select'); r(cancel && i === opts.length ? -1 : i); };
-    box.querySelector('.row').append(b);
-  }));
+  return new Promise((r) => {
+    let done = false;
+    const pick = (i) => {
+      if (done) return; done = true;
+      box.hidden = true; box.className = ''; box.onpointerdown = box.onpointermove = box.onpointerup = box.onpointercancel = null; fanKey = null;
+      busy = false; se('select'); r(cancel && i === opts.length ? -1 : i);
+    };
+    const buttons = all.map((o, i) => {
+      const b = document.createElement('button'); b.className = 'choice' + (cancel && i === opts.length ? ' quiet' : ''); b.dataset.n = String(i + 1); b.textContent = o;
+      b.onclick = () => pick(i);
+      box.querySelector('.row').append(b); return b;
+    });
+    if (fan) openFan(box, buttons, pick);
+  });
+}
+let fanKey = null; // 扇が出ている間の ← → と Enter
+function openFan(box, buttons, pick) {
+  const m = $('#map').getBoundingClientRect(), pr = $('#player').getBoundingClientRect();
+  const s = parseFloat(game.style.getPropertyValue('--s')) || 1, n = buttons.length;
+  // 中心はよいやみの体のあたり。数が多いほど大きな半円にする
+  const ox = pr.left + pr.width / 2 - m.left, oy = pr.top + pr.height * 0.45 - m.top;
+  const ry0 = Math.max((150 + Math.max(0, n - 3) * 24) * s, 90 + n * 10), rx0 = ry0 * 1.35;
+  box.classList.toggle('many', n >= 6);
+  box.insertAdjacentHTML('beforeend', `<i class="hub"></i><div class="aim" hidden></div>
+    <div class="fanhint"><span class="for-touch">押したまま選びたい方へ動かして、離す</span><span class="for-keys">選びたい方へ動かして離す / 数字キー / ← → と Enter</span></div>`);
+  Object.entries({ '--ox': ox, '--oy': oy, '--hy': Math.min(oy + 92 * s, m.height - 30) }).forEach(([k, v]) => box.style.setProperty(k, v + 'px'));
+  const hw = box.querySelector('.fanhint').offsetWidth; // 下の説明も画面からはみ出さない
+  box.style.setProperty('--hx', Math.max(hw / 2 + 8, Math.min(m.width - hw / 2 - 8, ox)) + 'px');
+  const paper = box.querySelector('p').getBoundingClientRect().bottom - m.top;
+  const size = buttons.map((b) => [b.offsetWidth, b.offsetHeight]);
+  // 選択肢どうしが重ならない大きさまで半円を広げる。画面の端に寄っている時は、半円ごと内側へずらす（矢印はよいやみから出す）
+  const place = (k) => {
+    const rx = Math.min(rx0 * k, m.width / 2 - 70), ry = Math.min(ry0 * k, Math.max(ry0, oy - paper - 30));
+    const pos = size.map(([w, h], i) => { const a = Math.PI * (1 - (i + 0.5) / n); return { x: ox + Math.cos(a) * rx, y: Math.max(paper + h / 2 + 8, Math.min(m.height - h / 2 - 8, oy - Math.sin(a) * ry)), w, h }; });
+    const left = Math.min(...pos.map((p) => p.x - p.w / 2)), right = Math.max(...pos.map((p) => p.x + p.w / 2));
+    const shift = Math.max(0, 8 - left) - Math.max(0, right - (m.width - 8));
+    pos.forEach((p) => { p.x += shift; });
+    const clash = pos.some((p, i) => pos.some((q, j) => j > i && Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 6 && Math.abs(p.y - q.y) < (p.h + q.h) / 2 + 4));
+    return { pos, clash };
+  };
+  let lay = place(1);
+  for (let k = 1.1; lay.clash && k <= 2.4; k += 0.1) lay = place(k);
+  const at = lay.pos.map(({ x, y, h }, i) => {
+    const b = buttons[i];
+    Object.assign(b.style, { left: x + 'px', top: y + 'px' });
+    b.style.setProperty('--fx', ox - x + 'px'); b.style.setProperty('--fy', oy - y + 'px'); b.style.setProperty('--d', i * 25 + 'ms');
+    return { x, y, a: Math.atan2(oy - y, x - ox), r: Math.hypot(x - ox, oy - y) - h / 2 - 16 };
+  });
+  const aim = box.querySelector('.aim');
+  let hot = -1, down = false;
+  const setHot = (i) => {
+    hot = i; buttons.forEach((b, j) => b.classList.toggle('hot', j === i));
+    aim.hidden = i < 0; if (i < 0) return;
+    Object.assign(aim.style, { width: Math.max(0, at[i].r) + 'px', transform: `rotate(${-at[i].a}rad)` });
+  };
+  // 指している選択肢: ボタンの上ならそれ、そうでなければ向きがいちばん近いもの。中心の近くと、中心より下は選ばない
+  const track = (e) => {
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('#ask .choice');
+    if (under) return setHot(buttons.indexOf(under));
+    const dx = e.clientX - m.left - ox, dy = oy - (e.clientY - m.top);
+    if (Math.hypot(dx, dy) < 34 * s + 12 || dy < -24 * s) return setHot(-1);
+    const a = Math.atan2(Math.max(dy, 0), dx);
+    setHot(at.reduce((best, p, j) => (Math.abs(p.a - a) < Math.abs(at[best].a - a) ? j : best), 0));
+  };
+  box.onpointerdown = (e) => { down = true; box.setPointerCapture?.(e.pointerId); track(e); };
+  box.onpointermove = (e) => { if (down || e.pointerType === 'mouse') track(e); };
+  box.onpointerup = (e) => { if (!down) return; down = false; track(e); if (hot >= 0) pick(hot); else if (e.pointerType !== 'mouse') setHot(-1); };
+  box.onpointercancel = () => { down = false; setHot(-1); };
+  buttons.forEach((b, i) => { b.onfocus = () => setHot(i); });
+  // ← → の最初の1回は、押した側の端の選択肢から
+  fanKey = (dir) => {
+    if (dir) return setHot(hot < 0 ? (dir < 0 ? 0 : n - 1) : Math.max(0, Math.min(n - 1, hot + dir))), true;
+    if (hot < 0) return false;
+    pick(hot); return true;
+  };
 }
 function toast(text, attr) {
   $('#toast')?.remove();
@@ -988,7 +1078,7 @@ async function runEvent(e) {
 // リフティング: ボールが真ん中に来た時に押す。10回以上でアウトドア（判定は甘め。企画書 1-10）
 function lifting() {
   return new Promise((resolve) => {
-    busy = true; const box = $('#ask'); box.hidden = false;
+    busy = true; const box = $('#ask'); box.hidden = false; box.className = '';
     box.innerHTML = `<p>ボールが黄色い所に来た時に蹴る。外すと終わり。${game.dataset.input === 'touch' ? '' : '<br><small>Space / Enter でも蹴れる</small>'}</p><div class="bar"><div class="zone"></div><div class="ball"></div></div><p class="num">0 回</p><div class="row"><button class="choice" id="kick">蹴る</button></div>`;
     const ball = box.querySelector('.ball'), t0 = performance.now(); let n = 0, on = true, p = 0;
     const tick = (t) => { if (!on) return; p = (Math.sin((t - t0) / 1000 * (2.2 + n * 0.1)) + 1) / 2; ball.style.left = p * 100 + '%'; requestAnimationFrame(tick); };
@@ -1002,7 +1092,7 @@ function lifting() {
 // シーソー: 15秒以上座っているとさみしがり
 function seesaw() {
   return new Promise((resolve) => {
-    busy = true; const box = $('#ask'); box.hidden = false; const t0 = performance.now();
+    busy = true; const box = $('#ask'); box.hidden = false; box.className = ''; const t0 = performance.now();
     box.innerHTML = `<p>シーソーに座った。向かい側には誰もいない。<br>しばらく座っていてもいいし、すぐ降りてもいい。</p><p class="num">0 秒</p><div class="row"><button class="choice">降りる</button></div>`;
     const num = box.querySelector('.num'), timer = setInterval(() => { num.textContent = Math.floor((performance.now() - t0) / 1000) + ' 秒'; }, 250);
     box.querySelector('button').onclick = () => { clearInterval(timer); box.hidden = true; busy = false; se('select'); resolve((performance.now() - t0) / 1000); };
@@ -1310,6 +1400,11 @@ addEventListener('keydown', (e) => {
   if (!$('#cgView').hidden) { if (e.key === 'Escape' || e.code === 'Enter') $('#cgView').click(); return; }
   if (!$('#book').hidden) { if (e.key === 'Escape') $('#closeBook').click(); return; }
   if (e.key === 'Escape' && !$('#map').hidden && !$('#ask').hidden) { $('#ask .choice.quiet')?.click(); return; }
+  if (fanKey && !$('#ask').hidden) {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); fanKey(-1); return; }
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); fanKey(1); return; }
+    if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat && fanKey(0)) { e.preventDefault(); return; }
+  }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.add('l'); setInput(false); }
   if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.add('r'); setInput(false); }
   if (e.key === 'Shift') keys.add('run');
